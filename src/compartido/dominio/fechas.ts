@@ -33,7 +33,14 @@ export const rangoDeDias = (desde: Dia, cantidad: number): Dia[] =>
 
 const formatos = new Map<string, Intl.DateTimeFormat>();
 
+/** Lo ya convertido. Es la cuenta más cara y se repite para cada evento en cada dibujo. */
+const convertidos = new Map<string, { readonly dia: Dia; readonly minutos: number }>();
+const MAXIMO = 20_000;
+
 function partesEn(instante: number, zona: string) {
+  const clave = `${zona} ${instante}`;
+  const guardado = convertidos.get(clave);
+  if (guardado) return guardado;
   let formato = formatos.get(zona);
   if (!formato) {
     formato = new Intl.DateTimeFormat('en-CA', {
@@ -48,7 +55,13 @@ function partesEn(instante: number, zona: string) {
     formatos.set(zona, formato);
   }
   const p = Object.fromEntries(formato.formatToParts(instante).map((x) => [x.type, x.value]));
-  return { dia: `${p.year}-${p.month}-${p.day}`, minutos: Number(p.hour) * 60 + Number(p.minute) };
+  const partes = {
+    dia: `${p.year}-${p.month}-${p.day}`,
+    minutos: Number(p.hour) * 60 + Number(p.minute),
+  };
+  if (convertidos.size >= MAXIMO) convertidos.clear();
+  convertidos.set(clave, partes);
+  return partes;
 }
 
 /** El día de calendario de un instante, visto en `zona`. */

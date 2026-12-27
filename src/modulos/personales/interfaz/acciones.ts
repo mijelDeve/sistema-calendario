@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { Resultado } from '@/compartido/dominio/resultado';
 import { personales } from '@/composicion/contenedor';
-import type { ErrorDeEvento, EventoPersonal } from '../dominio/evento-personal';
+import type { CambioDeEvento, ErrorDeEvento } from '../dominio/evento-personal';
 
 const id = z.uuid();
 /** Solo la forma: las reglas están en el dominio. */
@@ -29,18 +29,19 @@ const evento = z.object({
   excluidas: z.array(z.string().max(10)).max(5000),
 });
 
+const cambios = z
+  .array(z.object({ id, evento: evento.nullable() }))
+  .min(1)
+  .max(10);
+
 /** Al volver con «Atrás», Next.js mostraría la página como estaba antes del cambio. */
 const olvidarPaginas = () => revalidatePath('/', 'layout');
 
-export async function guardarPersonal(
-  datos: EventoPersonal,
-): Promise<Resultado<EventoPersonal, ErrorDeEvento>> {
-  const resultado = await personales.guardar(evento.parse(datos));
+/** Todos los cambios o ninguno. */
+export async function guardarPersonales(
+  datos: readonly CambioDeEvento[],
+): Promise<Resultado<null, ErrorDeEvento>> {
+  const resultado = await personales.guardar(cambios.parse(datos));
   if (resultado.ok) olvidarPaginas();
   return resultado;
-}
-
-export async function eliminarPersonal(idDelEvento: string): Promise<void> {
-  await personales.eliminar(id.parse(idDelEvento));
-  olvidarPaginas();
 }

@@ -4,6 +4,7 @@ import {
   crearEventoPersonal,
   ocurrenciasEntre,
   quitarFecha,
+  separarFecha,
   trasladar,
   ultimoDiaDe,
   type EventoPersonal,
@@ -208,5 +209,13 @@ describe('mover y eliminar', () => {
     expect(dias(una, '2027-01-01', '2027-01-31')).toEqual(['2027-01-07']);
     expect(quitarFecha(una, '2027-01-07')).toBeNull();
     expect(quitarFecha(base, base.dia)).toBeNull();
+  });
+
+  it('separa una fecha: la serie la pierde y queda un evento suelto', () => {
+    const e = crear({ repeticion: cada('diaria', { hasta: '2027-01-08' }) });
+    const [serie, suelto] = separarFecha(e, '2027-01-07', { ...e, id: 'b', dia: '2027-01-20' });
+    expect(dias(serie!.evento!, '2027-01-01', '2027-01-31')).toEqual(['2027-01-06', '2027-01-08']);
+    expect(suelto).toMatchObject({ id: 'b', evento: { repeticion: null, excluidas: [] } });
+    expect(dias(suelto!.evento!, '2027-01-01', '2027-01-31')).toEqual(['2027-01-20']);
   });
 });

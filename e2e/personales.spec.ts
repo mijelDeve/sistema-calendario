@@ -132,18 +132,59 @@ test.describe('escritorio', () => {
     await page.reload();
     await expect(evento(page, 'Clase de inglés')).toHaveCount(1);
 
-    // Mover una mueve todas
-    const caja = (await evento(page, 'Clase de inglés').boundingBox())!;
-    await page.mouse.move(caja.x + 30, caja.y + 10);
-    await page.mouse.down();
-    await page.mouse.move(caja.x + 90, caja.y + 40, { steps: 5 });
-    await page.mouse.move(caja.x + 151, caja.y + 71, { steps: 5 });
-    await page.mouse.up();
-    await expect(aviso(page)).toContainText(
-      'Toda la serie se movió, esta para el jueves 25, 15:00',
+    // Mover pregunta. Cancelar la devuelve a su lugar
+    const clase = evento(page, 'Clase de inglés');
+    const antes = (await clase.boundingBox())!;
+    const mover = async () => {
+      const caja = (await clase.boundingBox())!;
+      await page.mouse.move(caja.x + 30, caja.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(caja.x + 90, caja.y + 40, { steps: 5 });
+      await page.mouse.move(caja.x + 151, caja.y + 71, { steps: 5 });
+      await page.mouse.up();
+      await expect(panel(page)).toContainText('¿Qué quieres mover?');
+    };
+    await mover();
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await clase.boundingBox())!.x).toBeCloseTo(antes.x, 0);
+
+    // Solo esa fecha: las demás no cambian, y deshacer la devuelve a la serie
+    await mover();
+    await panel(page).getByRole('button', { name: 'Solo esta fecha' }).click();
+    await expect(aviso(page).filter({ hasText: 'Solo esta fecha: quedó' })).toContainText(
+      'jueves 25, 15:00',
+    );
+    await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+    await expect(evento(page, 'Clase de inglés')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Anterior', exact: true }).click();
+    await expect(evento(page, 'Clase de inglés')).toHaveCount(1);
+    const deshecho = guardado(page);
+    await page.keyboard.press('Control+z');
+    await deshecho;
+    await expect.poll(async () => (await clase.boundingBox())!.x).toBeCloseTo(antes.x, 0);
+
+    // Todas
+    await mover();
+    await panel(page).getByRole('button', { name: 'Toda la serie' }).click();
+    await expect(aviso(page).filter({ hasText: 'Toda la serie se movió' })).toContainText(
+      'jueves 25, 15:00',
     );
     await page.getByRole('button', { name: 'Anterior', exact: true }).click();
     await expect(evento(page, 'Clase de inglés')).toHaveCount(2);
+
+    // Editar una sola: el lugar cambia solo en ella
+    await clase.first().click();
+    await panel(page).getByRole('button', { name: 'Editar' }).click();
+    await page.getByLabel('Lugar').fill('Aula 9');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('¿Qué quieres cambiar?')).toBeVisible();
+    await page.getByRole('button', { name: 'Solo esta fecha' }).click();
+    await expect(aviso(page).filter({ hasText: 'Cambió solo esta fecha' })).toBeVisible();
+    await clase.last().click();
+    await expect(panel(page)).not.toContainText('Aula 9');
+    const otraVez = guardado(page);
+    await page.keyboard.press('Control+z');
+    await otraVez;
 
     // Toda la serie
     await evento(page, 'Clase de inglés').first().click();

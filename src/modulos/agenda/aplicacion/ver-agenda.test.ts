@@ -17,13 +17,12 @@ const base: Evento = {
 };
 
 describe('ver agenda', () => {
-  it('recorta el rango, oculta lo cancelado e incluye lo que solo lo toca', async () => {
+  it('recorta el rango e incluye lo que solo lo toca', async () => {
     const lector = {
       enRango: async () => [
         base,
         { ...base, id: 'toca', inicio: '2026-11-01', fin: '2026-11-22' },
         { ...base, id: 'antes', inicio: '2026-11-01', fin: '2026-11-21' },
-        { ...base, id: 'cancelado', estado: 'cancelada' as const },
       ],
       sinDia: async () => [{ ...base, id: 'sin', tipo: 'tarea' as const, inicio: null, fin: null }],
     };

@@ -233,7 +233,7 @@ test.describe('celular', () => {
   });
 
   test('mantener presionado arrastra con el dedo', async ({ page }) => {
-    await page.goto('/calendario?vista=tres');
+    await page.goto('/calendario?vista=3');
     await expect(evento(page, 'Preparar demo')).toBeVisible();
     const mover = await dedo(page);
     await mover(await centro(evento(page, 'Preparar demo')), 110, -60, 500);
@@ -242,7 +242,7 @@ test.describe('celular', () => {
   });
 
   test('sin mantener, el dedo desplaza la rejilla y no mueve el evento', async ({ page }) => {
-    await page.goto('/calendario?vista=tres');
+    await page.goto('/calendario?vista=3');
     await expect(evento(page, 'Preparar demo')).toBeVisible();
     const antes = await centro(evento(page, 'Preparar demo'));
     const mover = await dedo(page);
@@ -266,7 +266,7 @@ test.describe('celular', () => {
     for (const ancho of [320, 375]) {
       await page.setViewportSize({ width: ancho, height: 700 });
       for (const fecha of ['2026-12-30', '2027-09-15']) {
-        await page.goto(`/calendario?vista=tres&fecha=${fecha}`);
+        await page.goto(`/calendario?vista=3&fecha=${fecha}`);
         const caja = (nombre: string) =>
           page.getByRole('button', { name: nombre, exact: true }).boundingBox();
         expect((await caja('Filtros y tareas sin día'))!.y).toBe((await caja('Anterior'))!.y);

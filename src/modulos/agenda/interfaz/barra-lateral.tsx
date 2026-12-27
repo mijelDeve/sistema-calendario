@@ -2,14 +2,15 @@
 
 import { Draggable } from '@fullcalendar/react/interaction';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { diaDe, lunesDe, rangoDeDias, sumarDias, type Dia } from '@/compartido/dominio/fechas';
 import { cn } from '@/compartido/interfaz/utilidades';
 import { claveDe, tieneFecha, type Evento, type EventoConFecha } from '../dominio/evento';
 import { estiloDeColor } from './color';
 import { diaCorto, diaLargo, NOMBRE_DE_ORIGEN, tituloDelPeriodo } from './formato';
-import { claveDeGrupo, type Grupo } from './grupos';
+import { claveDeGrupo, nombreDeGrupo, type Grupo } from './grupos';
 import { Casilla } from './simbolo';
+import type { Filtros } from './use-filtros';
 
 const FLECHA =
   'rounded-control text-secundario [@media(hover:hover)]:hover:bg-hundida grid size-8 place-items-center';
@@ -93,6 +94,60 @@ export function MesPequeno({
   );
 }
 
+function Interruptor({
+  nombre,
+  activo,
+  estilo,
+  alAlternar,
+}: {
+  nombre: string;
+  activo: boolean;
+  estilo?: CSSProperties;
+  alAlternar: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={activo}
+      onClick={alAlternar}
+      style={estilo}
+      className={cn(
+        'rounded-control [@media(hover:hover)]:hover:bg-hundida flex min-h-11 w-full items-center gap-2.5 px-2 text-left lg:min-h-8',
+        !activo && 'text-tenue',
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'size-2.5 shrink-0 rounded-[3px] border-[1.5px] border-(--c,var(--texto-secundario))',
+          activo && 'bg-(--c,var(--texto-secundario))',
+        )}
+      />
+      <span className="truncate">{nombre}</span>
+    </button>
+  );
+}
+
+/** Mostrar u ocultar por estado. */
+export function Estados({ filtros }: { filtros: Filtros }) {
+  return (
+    <section aria-label="Mostrar por estado" className="mt-5">
+      <h2 className="text-secundario px-2 pb-1.5 text-[13px] font-semibold">Estado</h2>
+      <Interruptor
+        nombre="Tareas hechas"
+        activo={filtros.conHechas}
+        alAlternar={filtros.alternarHechas}
+      />
+      <Interruptor
+        nombre="Canceladas"
+        activo={filtros.conCanceladas}
+        alAlternar={filtros.alternarCanceladas}
+      />
+    </section>
+  );
+}
+
 /** Mostrar u ocultar cada proyecto de cada sistema. */
 export function Grupos({
   grupos,
@@ -115,29 +170,13 @@ export function Grupos({
           const clave = claveDeGrupo(g);
           const visible = !ocultos.has(clave);
           return (
-            <button
+            <Interruptor
               key={clave}
-              type="button"
-              role="switch"
-              aria-checked={visible}
-              onClick={() => alAlternar(clave)}
-              style={estiloDeColor(g)}
-              className={cn(
-                'rounded-control [@media(hover:hover)]:hover:bg-hundida flex min-h-11 w-full items-center gap-2.5 px-2 text-left lg:min-h-8',
-                !visible && 'text-tenue',
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  'size-2.5 shrink-0 rounded-[3px] border-[1.5px] border-(--c)',
-                  visible && 'bg-(--c)',
-                )}
-              />
-              <span className="truncate">
-                {g.proyecto?.nombre ?? (origen === 'calendario' ? 'Mis eventos' : 'Sin proyecto')}
-              </span>
-            </button>
+              nombre={nombreDeGrupo(g)}
+              activo={visible}
+              estilo={estiloDeColor(g)}
+              alAlternar={() => alAlternar(clave)}
+            />
           );
         })}
     </section>
@@ -188,6 +227,7 @@ export function TareasPorPlanificar({
               <li
                 key={claveDe(t)}
                 data-arrastrable={claveDe(t)}
+                data-clave={claveDe(t)}
                 data-titulo={t.titulo}
                 style={estiloDeColor(t)}
                 className="rounded-control bg-lienzo [@media(hover:hover)]:hover:bg-hundida flex min-h-11 items-center lg:min-h-8"

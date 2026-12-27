@@ -43,7 +43,7 @@ const minutosDeHora = (hora: string) => {
 };
 
 /** `randomUUID` no existe al abrir la app por `http://` desde otro equipo. */
-function nuevoId(): string {
+export function nuevoId(): string {
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6]! & 0x0f) | 0x40;
   b[8] = (b[8]! & 0x3f) | 0x80;
@@ -183,6 +183,20 @@ export function eventoDe({ id, zonaHoraria, original, valores: v }: Borrador): E
     return { ...datos, dia, excluidas };
   }
   return { ...datos, dia: v.dia, excluidas: [] };
+}
+
+/** Lo escrito, como un evento suelto y nuevo: para cambiar solo esta fecha de la serie. */
+export const sueltoDe = (b: Borrador): EventoPersonal =>
+  eventoDe({ ...b, id: nuevoId(), original: null, valores: { ...b.valores, repite: 'no' } });
+
+/** ¿Hay que preguntar si cambia una fecha o todas? Si se tocó la repetición, son todas. */
+export function preguntaPorLaSerie({ original, iniciales, valores: v }: Borrador): boolean {
+  if (!original?.evento.repeticion) return false;
+  const regla = (x: Valores) =>
+    JSON.stringify([x.repite, x.cada, x.repite === 'semanal' && x.diasSemana, x.conFin && x.hasta]);
+  // Mover el día corre los días de la semana solo: eso no es tocar la repetición
+  const corrida = alCambiarInicio(iniciales, { dia: v.dia });
+  return regla(v) === regla(corrida);
 }
 
 /** ¿Se perdería algo escrito al cerrarlo? El lugar de uno nuevo no cuenta. */

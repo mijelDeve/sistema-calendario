@@ -4,8 +4,8 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { RelojFijo } from '@/compartido/dominio/pruebas';
 import { baseDeDatos, cerrarBaseDeDatos } from '@/compartido/infraestructura/base-de-datos';
 import { CopiaLocalDrizzle } from '@/modulos/fuentes/infraestructura/copia-local-drizzle';
-import { guardarEvento } from '../aplicacion/guardar-evento';
-import type { EventoPersonal } from '../dominio/evento-personal';
+import { guardarEventos } from '../aplicacion/guardar-evento';
+import { separarFecha, type EventoPersonal } from '../dominio/evento-personal';
 import { RepositorioDePersonalesDrizzle } from './repositorio-drizzle';
 
 const repositorio = new RepositorioDePersonalesDrizzle(baseDeDatos());
@@ -24,6 +24,7 @@ const evento = (cambios: Partial<EventoPersonal> = {}): EventoPersonal => ({
   excluidas: [],
   ...cambios,
 });
+const guardarEvento = (e: EventoPersonal) => guardarEventos(deps, [{ id: e.id, evento: e }]);
 const titulos = async (desde: string, hasta: string) =>
   (await repositorio.enRango(desde, hasta)).map((e) => e.titulo).sort();
 
@@ -38,26 +39,42 @@ describe('eventos personales', () => {
       repeticion: { frecuencia: 'semanal', cada: 2, diasSemana: [0, 2], hasta: '2027-03-01' },
       excluidas: ['2027-01-18'],
     });
-    expect(await guardarEvento(deps, e)).toEqual({ ok: true, valor: e });
+    expect(await guardarEvento(e)).toEqual({ ok: true, valor: null });
     expect(await repositorio.enRango('2027-01-01', '2027-01-31')).toEqual([e]);
     const cambiado = { ...e, titulo: 'Otra', repeticion: null, excluidas: [] };
-    await guardarEvento(deps, cambiado);
+    await guardarEvento(cambiado);
     expect(await repositorio.enRango('2027-01-01', '2027-01-31')).toEqual([cambiado]);
-    await repositorio.eliminar(e.id);
+    await guardarEventos(deps, [{ id: e.id, evento: null }]);
     expect(await repositorio.enRango('2027-01-01', '2027-01-31')).toEqual([]);
   });
 
   it('lo inválido no se guarda', async () => {
-    expect((await guardarEvento(deps, evento({ titulo: ' ' }))).ok).toBe(false);
+    expect((await guardarEvento(evento({ titulo: ' ' }))).ok).toBe(false);
     expect(await titulos('2027-01-01', '2027-01-31')).toEqual([]);
+  });
+
+  it('separar una fecha guarda la serie y el suelto juntos, o ninguno', async () => {
+    const serie = evento({
+      dia: '2027-01-04',
+      repeticion: { frecuencia: 'semanal', cada: 1, diasSemana: [0], hasta: null },
+    });
+    await guardarEvento(serie);
+    const suelto = evento({ titulo: 'Movida', dia: '2027-01-12' });
+    const malo = separarFecha(serie, '2027-01-11', { ...suelto, titulo: '' });
+    expect((await guardarEventos(deps, malo)).ok).toBe(false);
+    expect(await repositorio.enRango('2027-01-01', '2027-01-31')).toEqual([serie]);
+    await guardarEventos(deps, separarFecha(serie, '2027-01-11', suelto));
+    expect(await repositorio.enRango('2027-01-01', '2027-01-31')).toEqual([
+      { ...serie, excluidas: ['2027-01-11'] },
+      suelto,
+    ]);
   });
 
   it('una serie sin fin aparece años después; una terminada, no', async () => {
     const anual = { frecuencia: 'anual', cada: 1, diasSemana: [], hasta: null } as const;
-    await guardarEvento(deps, evento({ titulo: 'Suelto' }));
-    await guardarEvento(deps, evento({ titulo: 'Cumpleaños', repeticion: anual }));
+    await guardarEvento(evento({ titulo: 'Suelto' }));
+    await guardarEvento(evento({ titulo: 'Cumpleaños', repeticion: anual }));
     await guardarEvento(
-      deps,
       evento({ titulo: 'Terminada', repeticion: { ...anual, hasta: '2028-12-31' } }),
     );
     expect(await titulos('2031-01-01', '2031-01-31')).toEqual(['Cumpleaños']);
@@ -65,7 +82,7 @@ describe('eventos personales', () => {
   });
 
   it('una sincronización que vacía el rango no los toca', async () => {
-    await guardarEvento(deps, evento());
+    await guardarEvento(evento());
     const copia = new CopiaLocalDrizzle(baseDeDatos(), 'America/Lima');
     for (const origen of ['mis-tareas', 'proyectos'] as const)
       await copia.reemplazar(origen, { desde: '2027-01-01', hasta: '2027-01-31' }, [], []);

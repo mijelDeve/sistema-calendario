@@ -236,7 +236,6 @@ export function Formulario({
             {previa.ok && regla && (
               <p className="text-secundario text-[13px] leading-[18px]">
                 {describirRepeticion(regla, previa.valor.dia)}.
-                {borrador.original?.evento.repeticion && ' Los cambios se aplican a toda la serie.'}
               </p>
             )}
           </>
@@ -301,19 +300,34 @@ export function Formulario({
 export function BotonesDelFormulario({
   error,
   alCancelar,
+  alElegir,
 }: {
   error: ErrorDeEvento | null;
   alCancelar: () => void;
+  /** En una serie, en vez de «Guardar» se pregunta qué fechas cambian. */
+  alElegir?: (que: 'fecha' | 'serie') => void;
 }) {
   return (
     <>
       <p role="alert" className="text-peligro w-full text-[13px] leading-[18px] empty:hidden">
         {error?.mensaje}
       </p>
-      <Boton type="submit" form={ID} variante="principal">
-        Guardar
+      {alElegir ? (
+        <>
+          <p className="w-full font-semibold">¿Qué quieres cambiar?</p>
+          <Boton variante="principal" autoFocus onClick={() => alElegir('fecha')}>
+            Solo esta fecha
+          </Boton>
+          <Boton onClick={() => alElegir('serie')}>Toda la serie</Boton>
+        </>
+      ) : (
+        <Boton type="submit" form={ID} variante="principal">
+          Guardar
+        </Boton>
+      )}
+      <Boton variante={alElegir ? 'fantasma' : 'secundario'} onClick={alCancelar}>
+        {alElegir ? 'Volver' : 'Cancelar'}
       </Boton>
-      <Boton onClick={alCancelar}>Cancelar</Boton>
     </>
   );
 }

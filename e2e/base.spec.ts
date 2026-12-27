@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 const RUTAS = [
   '/',
   '/calendario',
-  '/calendario?vista=tres',
+  '/calendario?vista=3',
+  '/calendario?vista=mes',
   '/calendario?vista=dia',
   '/calendario?vista=agenda',
   '/calendario?fecha=2027-01-13',

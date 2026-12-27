@@ -33,7 +33,7 @@ export function mesesDe({ desde, hasta }: Periodo): Periodo {
   return { desde: `${desde.slice(0, 7)}-01`, hasta: sumarDias(`${siguiente.slice(0, 7)}-01`, -1) };
 }
 
-/** El rango habitual, extendido hasta `incluye` si queda fuera, sin lo cancelado (§8). */
+/** El rango habitual, extendido hasta `incluye` si queda fuera. */
 export async function verAgenda(
   deps: { lector: LectorDeEventos; reloj: Reloj },
   incluye?: Periodo,
@@ -52,7 +52,7 @@ export async function verAgenda(
     eventos: [
       ...conFecha.filter((e) => tieneFecha(e) && tocaElRango(e, desde, hasta, zona)),
       ...sinDia.filter((e) => !tieneFecha(e)),
-    ].filter((e) => e.estado !== 'cancelada'),
+    ],
     desde,
     hasta,
     ahora: ahora.toISOString(),

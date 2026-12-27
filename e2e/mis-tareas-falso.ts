@@ -36,6 +36,12 @@ const CON_DIA = [
   tarea('rechazo', 'Siempre rechazada', '2027-01-22T15:00:00Z', '2027-01-22T16:00:00Z'),
   tarea('lenta', 'Tarda en guardar', '2027-01-18T15:00:00Z', '2027-01-18T16:00:00Z'),
   tarea('panel', 'Cambiar con el panel', '2027-01-25'),
+  // Un mes con 500 eventos, para medir (rapidez.spec.ts)
+  ...Array.from({ length: 500 }, (_, i) => {
+    const dia = `2027-06-${String((i % 30) + 1).padStart(2, '0')}`;
+    const hora = 13 + (Math.floor(i / 30) % 10);
+    return tarea(`mes-${i}`, `Carga ${i}`, `${dia}T${hora}:00:00Z`, `${dia}T${hora}:45:00Z`);
+  }),
 ];
 const SIN_DIA = [tarea('6', 'Sin día real', null), tarea('planear', 'Planear con mouse', null)];
 

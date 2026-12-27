@@ -74,7 +74,9 @@ Entre 768 y 1023 px se usa la estructura de celular.
 - **Celular:** Agenda, Calendario, Crear, Ajustes y Sistemas. Filtros y tareas sin día se abren desde la cabecera.
 - **Escritorio:** mes pequeño, sistemas y proyectos, atrasadas y sin día a la izquierda. Junto al nombre, el menú de sistemas. La vista se cambia arriba de la rejilla.
 - «Crear» está en el centro de la barra del celular y arriba de la barra izquierda en escritorio.
-- La vista se elige entre Día, Semana y Agenda en escritorio, y entre Día y 3 días en el celular, que tiene la agenda en su propia pantalla.
+- La vista se elige entre Día, de 2 a 9 días, Semana, Mes y Agenda en escritorio, y entre Día, 3 días y Mes en el celular, que tiene la agenda en su propia pantalla.
+- En el celular, el mes muestra hasta tres puntos por día y debajo la lista del día tocado.
+- `Ctrl K` abre el menú de comandos, la única ventana sobre el calendario junto con la ayuda de atajos (`?`). En el celular se abre desde el panel de filtros.
 
 ## Movimiento
 

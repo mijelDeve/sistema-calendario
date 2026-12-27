@@ -38,8 +38,10 @@ export function olvidarParametro(nombre: string) {
 }
 
 /** Cambia la dirección sin pedir nada al servidor. */
-export function cambiarDireccion(parametros: URLSearchParams) {
+export function cambiarDireccion(parametros: URLSearchParams, { reemplazar = false } = {}) {
   const texto = parametros.toString();
-  window.history.pushState(null, '', texto ? `?${texto}` : window.location.pathname);
+  const direccion = texto ? `?${texto}` : window.location.pathname;
+  if (reemplazar) window.history.replaceState(null, '', direccion);
+  else window.history.pushState(null, '', direccion);
   oyentes.forEach((avisar) => avisar());
 }

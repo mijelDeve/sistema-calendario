@@ -2,7 +2,7 @@
 
 Todo lo que tiene fecha en mis sistemas, en un solo lugar. La especificación está en `CALENDARIO.md`; las decisiones, en `docs/decisiones.md`.
 
-**Estado:** etapa 4. Se crean eventos propios, también con repetición, y se planifican las tareas de Mis Tareas: día, hora, duración y completar. Los cambios se guardan allá. Los hitos y entregas de Proyectos son **solo para consultar**.
+**Estado:** etapa 5. Con `Ctrl K` se busca, se va a una fecha o se crea escribiendo, y con `?` se ven los atajos. Se crean eventos propios, también con repetición, y se planifican las tareas de Mis Tareas: día, hora, duración y completar. Los cambios se guardan allá. Los hitos y entregas de Proyectos son **solo para consultar**.
 
 **Crear un evento:** clic en un espacio libre, arrastrar para definir la duración, la tecla `C` o el botón «Crear».
 

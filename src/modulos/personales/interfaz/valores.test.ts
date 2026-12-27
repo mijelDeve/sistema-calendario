@@ -7,7 +7,9 @@ import {
   editar,
   eventoDe,
   nuevo,
+  preguntaPorLaSerie,
   reubicar,
+  sueltoDe,
   tieneCambios,
 } from './valores';
 
@@ -87,5 +89,24 @@ describe('formulario de evento', () => {
       ],
     ];
     for (const [regla, dia, texto] of casos) expect(describirRepeticion(regla, dia)).toBe(texto);
+  });
+
+  it('pregunta si cambia una fecha o todas, salvo que se toque la repetición', () => {
+    const b = editar({ evento: serie, dia: '2027-02-01' });
+    const con = (v: Partial<typeof b.valores>) =>
+      preguntaPorLaSerie({ ...b, valores: { ...b.valores, ...v } });
+    expect(con({ titulo: 'Otra' })).toBe(true);
+    expect(
+      preguntaPorLaSerie({ ...b, valores: alCambiarInicio(b.valores, { dia: '2027-02-02' }) }),
+    ).toBe(true);
+    expect(con({ cada: '2' })).toBe(false);
+    expect(preguntaPorLaSerie(vacio())).toBe(false);
+  });
+
+  it('una fecha suelta es un evento nuevo, sin repetición, en su día', () => {
+    const b = editar({ evento: serie, dia: '2027-02-01' });
+    const suelto = sueltoDe(b);
+    expect(suelto).toMatchObject({ dia: '2027-02-01', minutos: 600, repeticion: null });
+    expect(suelto.id).not.toBe(serie.id);
   });
 });

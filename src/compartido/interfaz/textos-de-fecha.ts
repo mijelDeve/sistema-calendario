@@ -26,5 +26,19 @@ export const diaYNumero = (dia: Dia) => `${DIAS[diaDeLaSemana(dia)]} ${numero(di
 /** «miércoles 6 de enero» */
 export const diaLargo = (dia: Dia) => `${diaYNumero(dia)} de ${mesDe(dia)}`;
 
+/** «15:00», también para los campos de hora. */
 export const horaDeMinutos = (minutos: number) =>
   `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
+
+let reloj12 = false;
+/** El formato de `horaVisible`. Lo fija `usePreferencias`. */
+export const usarReloj12 = (si: boolean) => {
+  reloj12 = si;
+};
+
+/** La hora como la prefiere la persona: «15:00» o «3:00 pm». */
+export function horaVisible(minutos: number): string {
+  if (!reloj12) return horaDeMinutos(minutos);
+  const h = Math.floor(minutos / 60);
+  return `${h % 12 || 12}:${String(minutos % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}

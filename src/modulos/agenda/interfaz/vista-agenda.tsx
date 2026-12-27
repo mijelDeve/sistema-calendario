@@ -6,12 +6,20 @@ import { cn } from '@/compartido/interfaz/utilidades';
 import { agruparPorDia } from '../dominio/agrupar-por-dia';
 import { claveDe, estaHecha, type EventoConFecha } from '../dominio/evento';
 import { estiloDeColor } from './color';
-import { describir, diaCorto, diaLargo, diaRelativo, horaDe, NOMBRE_DE_TIPO } from './formato';
+import {
+  describir,
+  diaCorto,
+  diaLargo,
+  diaRelativo,
+  horaDe,
+  horaVisible,
+  NOMBRE_DE_TIPO,
+} from './formato';
 import { Simbolo } from './simbolo';
 
 const DIAS_A_LA_VISTA = 14;
 
-interface Comun {
+export interface ComunDeLinea {
   zona: string;
   editable: boolean;
   cruces: ReadonlyMap<string, readonly EventoConFecha[]>;
@@ -20,7 +28,7 @@ interface Comun {
   alAlternarHecha: (evento: EventoConFecha) => void;
 }
 
-function Linea({
+export function Linea({
   evento,
   margen,
   zona,
@@ -29,7 +37,7 @@ function Linea({
   elegido,
   alElegir,
   alAlternarHecha,
-}: Comun & { evento: EventoConFecha; margen: string }) {
+}: ComunDeLinea & { evento: EventoConFecha; margen: string }) {
   const clave = claveDe(evento);
   const seCruza = cruces.has(clave);
   const hecha = estaHecha(evento);
@@ -41,6 +49,7 @@ function Linea({
   ].filter(Boolean);
   return (
     <li
+      data-clave={clave}
       style={estiloDeColor(evento)}
       className={cn(
         'border-borde grid grid-cols-[52px_44px_minmax(0,1fr)] items-start border-b',
@@ -76,7 +85,7 @@ function Linea({
           <span
             className={cn(
               'block font-[560] wrap-anywhere',
-              hecha && 'text-tenue font-[450] line-through',
+              (hecha || evento.estado === 'cancelada') && 'text-tenue font-[450] line-through',
             )}
           >
             {evento.titulo}
@@ -93,6 +102,13 @@ function Linea({
       </button>
     </li>
   );
+}
+
+/** Lo que va a la izquierda: la hora en que empieza ese día. */
+export function margenDe(e: EventoConFecha, dia: Dia, zona: string): string {
+  if (e.todoElDia) return 'Día';
+  // Si viene de ayer, aquí empieza con el día
+  return diaDe(e.inicio, zona) < dia ? horaVisible(0) : horaDe(e.inicio, zona);
 }
 
 /** Franja de la semana: elegir un día mueve la lista. */
@@ -144,7 +160,7 @@ export function VistaAgenda({
   atrasadas,
   alIrA,
   ...comun
-}: Comun & {
+}: ComunDeLinea & {
   fecha: Dia;
   hoy: Dia;
   ahora: string;
@@ -169,11 +185,6 @@ export function VistaAgenda({
       ),
     [eventos, fecha, zona],
   );
-  const margenDe = (e: EventoConFecha, dia: Dia) => {
-    if (e.todoElDia) return 'Día';
-    // Si viene de ayer, aquí empieza con el día
-    return diaDe(e.inicio, zona) < dia ? '00:00' : horaDe(e.inicio, zona);
-  };
 
   return (
     <div className="bg-lienzo h-full overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
@@ -218,7 +229,7 @@ export function VistaAgenda({
                     key={claveDe(e)}
                     ahora={i === siguiente ? horaDe(ahora, zona) : null}
                   >
-                    <Linea evento={e} margen={margenDe(e, dia)} {...comun} />
+                    <Linea evento={e} margen={margenDe(e, dia, zona)} {...comun} />
                   </FilaConAhora>
                 ))}
               </ul>

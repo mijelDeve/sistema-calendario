@@ -26,14 +26,19 @@ const quedaFuera = (visible: Periodo, descargado: Periodo) =>
  * Los datos del calendario, que se renuevan al abrir, cada 5 minutos, al volver a la pestaña y al
  * navegar a un mes que no se ha descargado. Mientras tanto se sigue viendo lo que ya había.
  */
-export function useDatos(iniciales: DatosDelCalendario, { desde, hasta }: Periodo) {
+export function useDatos(
+  iniciales: DatosDelCalendario,
+  { desde, hasta }: Periodo,
+  /** Con el periodo anterior y el siguiente, que se descargan por adelantado. */
+  { desde: desdeAntes, hasta: hastaDespues }: Periodo,
+) {
   // `pedidoEn` dice si lo recibido ya incluye un cambio que se guardó mientras tanto
   const [datos, setDatos] = useState({ ...iniciales, pedidoEn: 0 });
   const [actualizando, setActualizando] = useState(false);
   const [sinServidor, setSinServidor] = useState(false);
   const enCurso = useRef(false);
   const ultimo = useRef(0);
-  const visible = useRef<Periodo>({ desde, hasta });
+  const visible = useRef<Periodo>({ desde: desdeAntes, hasta: hastaDespues });
   const { deEjemplo } = iniciales;
 
   const actualizar = useCallback(async () => {
@@ -76,11 +81,13 @@ export function useDatos(iniciales: DatosDelCalendario, { desde, hasta }: Period
 
   const { agenda } = datos;
   const faltaDescargar = !deEjemplo && quedaFuera({ desde, hasta }, agenda);
+  const faltaAdelantar =
+    !deEjemplo && quedaFuera({ desde: desdeAntes, hasta: hastaDespues }, agenda);
   useEffect(() => {
-    visible.current = { desde, hasta };
-    // El mes que falta se pide al llegar
-    if (faltaDescargar) void actualizar();
-  }, [desde, hasta, faltaDescargar, actualizar]);
+    visible.current = { desde: desdeAntes, hasta: hastaDespues };
+    // Lo que falta se pide antes de llegar
+    if (faltaAdelantar) void actualizar();
+  }, [desdeAntes, hastaDespues, faltaAdelantar, actualizar]);
 
   return { ...datos, actualizando, sinServidor, actualizar, faltaDescargar };
 }

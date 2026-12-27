@@ -4,6 +4,7 @@ import {
   diaLargo,
   diaYNumero,
   horaDeMinutos,
+  horaVisible,
   mayuscula,
   mesDe,
 } from '@/compartido/interfaz/textos-de-fecha';
@@ -31,7 +32,7 @@ export const NOMBRE_DE_ORIGEN: Record<Origen, string> = {
   calendario: 'Personales',
 };
 
-export { diaCorto, diaLargo, diaYNumero, horaDeMinutos, mayuscula, mesDe };
+export { diaCorto, diaLargo, diaYNumero, horaDeMinutos, horaVisible, mayuscula, mesDe };
 
 /** «Enero 2027», o «Dic 2026 – ene 2027» si el periodo toca dos meses. */
 export function tituloDelPeriodo(desde: Dia, hasta: Dia): string {
@@ -49,7 +50,7 @@ export function diaRelativo(dia: Dia, hoy: Dia): string {
   return nombre ? `${nombre}, ${diaYNumero(dia)}` : mayuscula(diaLargo(dia));
 }
 
-export const horaDe = (instante: string, zona: string) => horaDeMinutos(minutosDe(instante, zona));
+export const horaDe = (instante: string, zona: string) => horaVisible(minutosDe(instante, zona));
 
 /** Fecha en una línea y, si tiene hora, el horario en otra. */
 export function cuando(e: Evento, zona: string): { fecha: string; horario: string } {

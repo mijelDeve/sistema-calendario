@@ -3,7 +3,7 @@ import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { sumarDias, type Dia } from '@/compartido/dominio/fechas';
 import type { BaseDeDatos } from '@/compartido/infraestructura/base-de-datos';
 import type { RepositorioDePersonales } from '../aplicacion/puertos/repositorio-de-personales';
-import { ultimoDiaDe, type EventoPersonal } from '../dominio/evento-personal';
+import { ultimoDiaDe, type CambioDeEvento, type EventoPersonal } from '../dominio/evento-personal';
 import { tablaDePersonales as t } from './personales.esquema';
 
 export class RepositorioDePersonalesDrizzle implements RepositorioDePersonales {
@@ -26,21 +26,25 @@ export class RepositorioDePersonalesDrizzle implements RepositorioDePersonales {
     );
   }
 
-  async guardar(evento: EventoPersonal, cuando: Date) {
-    const { id, ...campos } = evento;
-    const fila = {
-      ...campos,
-      excluidas: [...evento.excluidas],
-      ultimoDia: ultimoDiaDe(evento),
-      modificadoEn: cuando,
-    };
-    await this.bd
-      .insert(t)
-      .values({ id, ...fila, creadoEn: cuando })
-      .onConflictDoUpdate({ target: t.id, set: fila });
-  }
-
-  async eliminar(id: string) {
-    await this.bd.delete(t).where(eq(t.id, id));
+  async guardar(cambios: readonly CambioDeEvento[], cuando: Date) {
+    await this.bd.transaction(async (tx) => {
+      for (const { id, evento } of cambios) {
+        if (!evento) {
+          await tx.delete(t).where(eq(t.id, id));
+          continue;
+        }
+        const { id: _id, ...campos } = evento;
+        const fila = {
+          ...campos,
+          excluidas: [...evento.excluidas],
+          ultimoDia: ultimoDiaDe(evento),
+          modificadoEn: cuando,
+        };
+        await tx
+          .insert(t)
+          .values({ id, ...fila, creadoEn: cuando })
+          .onConflictDoUpdate({ target: t.id, set: fila });
+      }
+    });
   }
 }

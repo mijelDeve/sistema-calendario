@@ -230,3 +230,24 @@ export function quitarFecha(evento: EventoPersonal, dia: Dia): EventoPersonal | 
   }
   return null;
 }
+
+/** Un evento por guardar, o por eliminar si es `null`. */
+export interface CambioDeEvento {
+  readonly id: string;
+  readonly evento: EventoPersonal | null;
+}
+
+/**
+ * Cambia una sola fecha de la serie: la serie la pierde y nace un evento suelto con los cambios.
+ * Son dos cambios que se guardan juntos, o ninguno.
+ */
+export function separarFecha(
+  serie: EventoPersonal,
+  dia: Dia,
+  suelto: EventoPersonal,
+): readonly CambioDeEvento[] {
+  return [
+    { id: serie.id, evento: quitarFecha(serie, dia) },
+    { id: suelto.id, evento: { ...suelto, repeticion: null, excluidas: [] } },
+  ];
+}

@@ -3,8 +3,8 @@ import { baseDeDatos } from '@/compartido/infraestructura/base-de-datos';
 import { entorno } from '@/compartido/infraestructura/entorno';
 import { RelojDelSistema, RelojDetenido } from '@/compartido/infraestructura/reloj-del-sistema';
 import { verAgenda as casoVerAgenda, type Periodo } from '@/modulos/agenda/aplicacion/ver-agenda';
-import { guardarEvento } from '@/modulos/personales/aplicacion/guardar-evento';
-import type { EventoPersonal } from '@/modulos/personales/dominio/evento-personal';
+import { guardarEventos } from '@/modulos/personales/aplicacion/guardar-evento';
+import type { CambioDeEvento } from '@/modulos/personales/dominio/evento-personal';
 import { RepositorioDePersonalesDrizzle } from '@/modulos/personales/infraestructura/repositorio-drizzle';
 import { CopiaLocalDrizzle } from '@/modulos/fuentes/infraestructura/copia-local-drizzle';
 import { FuenteSimulada } from '@/modulos/fuentes/infraestructura/simulada/fuente-simulada';
@@ -26,9 +26,8 @@ const repositorioDePersonales = () => new RepositorioDePersonalesDrizzle(baseDeD
 
 export const personales = {
   enRango: (desde: string, hasta: string) => repositorioDePersonales().enRango(desde, hasta),
-  guardar: (evento: EventoPersonal) =>
-    guardarEvento({ repositorio: repositorioDePersonales(), reloj: reloj() }, evento),
-  eliminar: (id: string) => repositorioDePersonales().eliminar(id),
+  guardar: (cambios: readonly CambioDeEvento[]) =>
+    guardarEventos({ repositorio: repositorioDePersonales(), reloj: reloj() }, cambios),
 };
 
 export const conDatosDeEjemplo = () => entorno().APP_DATOS_DE_EJEMPLO === 'si';

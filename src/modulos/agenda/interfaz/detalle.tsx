@@ -167,6 +167,7 @@ export function Detalle({
   alMover,
   alQuitarDia,
   alAlternarHecha,
+  soloDatos = false,
   propio,
 }: {
   evento: Evento;
@@ -177,6 +178,8 @@ export function Detalle({
   alMover: (lugar: Lugar) => void;
   alQuitarDia?: () => void;
   alAlternarHecha: () => void;
+  /** Solo los datos: hay una pregunta pendiente debajo. */
+  soloDatos?: boolean;
   /** Solo en un evento propio. */
   propio?: {
     repeticion: string | null;
@@ -249,41 +252,47 @@ export function Detalle({
           </span>
         </p>
       )}
-      {editable && evento.tipo === 'tarea' && (
-        <Boton className="mt-4" aria-pressed={hecha} onClick={alAlternarHecha}>
-          <Casilla hecha={hecha} />
-          {hecha ? 'Hecha' : 'Marcar como hecha'}
-        </Boton>
-      )}
-      {propio ? (
-        <div className="mt-5 flex gap-2">
-          <Boton onClick={propio.alEditar}>
-            <PencilIcon aria-hidden />
-            Editar
-          </Boton>
-          <Boton variante="peligro" onClick={propio.alEliminar}>
-            <Trash2Icon aria-hidden />
-            Eliminar
-          </Boton>
-        </div>
-      ) : sePuedeCambiar(evento, editable) ? (
-        <CambiarFecha
-          evento={evento}
-          hoy={hoy}
-          zona={zona}
-          alMover={alMover}
-          alQuitarDia={alQuitarDia}
-        />
-      ) : (
-        <p className="text-secundario mt-4 text-[13px] leading-[18px]">Se cambia en {sistema}.</p>
-      )}
-      {evento.enlace && (
-        <Boton comoHijo className="mt-4">
-          <a href={evento.enlace} target="_blank" rel="noreferrer">
-            Abrir en {sistema}
-            <ExternalLinkIcon aria-hidden />
-          </a>
-        </Boton>
+      {soloDatos ? null : (
+        <>
+          {editable && evento.tipo === 'tarea' && (
+            <Boton className="mt-4" aria-pressed={hecha} onClick={alAlternarHecha}>
+              <Casilla hecha={hecha} />
+              {hecha ? 'Hecha' : 'Marcar como hecha'}
+            </Boton>
+          )}
+          {propio ? (
+            <div className="mt-5 flex gap-2">
+              <Boton onClick={propio.alEditar}>
+                <PencilIcon aria-hidden />
+                Editar
+              </Boton>
+              <Boton variante="peligro" onClick={propio.alEliminar}>
+                <Trash2Icon aria-hidden />
+                Eliminar
+              </Boton>
+            </div>
+          ) : sePuedeCambiar(evento, editable) ? (
+            <CambiarFecha
+              evento={evento}
+              hoy={hoy}
+              zona={zona}
+              alMover={alMover}
+              alQuitarDia={alQuitarDia}
+            />
+          ) : (
+            <p className="text-secundario mt-4 text-[13px] leading-[18px]">
+              Se cambia en {sistema}.
+            </p>
+          )}
+          {evento.enlace && (
+            <Boton comoHijo className="mt-4">
+              <a href={evento.enlace} target="_blank" rel="noreferrer">
+                Abrir en {sistema}
+                <ExternalLinkIcon aria-hidden />
+              </a>
+            </Boton>
+          )}
+        </>
       )}
     </div>
   );

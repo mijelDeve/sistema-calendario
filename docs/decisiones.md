@@ -45,7 +45,7 @@ Decisiones tomadas donde `CALENDARIO.md` deja margen y diferencias con lo que pi
 ## Etapa 3
 
 - **Repetición al estilo de Google Calendar (pedido del usuario).** Además de lo que dice §8: «cada N» días, semanas, meses o años, y varios días en la semanal. No están «el tercer martes del mes» ni «terminar tras N veces».
-- **La serie se cambia completa** (§8), también al arrastrar una de sus fechas: se corren con ella los días de la semana y las fechas eliminadas. Solo eliminar permite elegir una fecha.
+- **Al mover la serie completa** se corren con ella los días de la semana y las fechas eliminadas.
 - **Se guarda la hora de reloj y la zona,** no un instante. Las fechas de una serie se calculan al mostrarlas y no se guardan.
 - **Fin de mes.** Cada fecha se cuenta desde la original: del 31 de enero pasa al 28 de febrero y vuelve al 31 en marzo.
 - **Un clic marca una hora.** Arrastrar marca lo que se arrastre, en pasos de 15 minutos. Otro clic mueve el evento que se está creando sin perder lo escrito.
@@ -67,8 +67,19 @@ Decisiones tomadas donde `CALENDARIO.md` deja margen y diferencias con lo que pi
 - **Los campos de día y hora esperan 0,7 segundos** antes de guardar, para no enviar una fecha a medio escribir.
 - **Es una ruta (`/api/tareas/{id}/planificacion`) y no una Server Action,** por lo mismo que `/api/actualizar`.
 
-## Pendiente de decidir
+## Etapa 5
 
-- **Cambiar una sola fecha de una serie** («Solo este evento» de Google). Contradice §8, así que se propone y no se hizo.
+- **Cambiar una sola fecha de una serie (aprobado por el usuario).** Reemplaza lo que dice §8. Al mover, editar o eliminar se elige «Solo esta fecha» o «Toda la serie». La fecha separada sale de la serie y queda como un evento suelto; las dos cosas se guardan juntas o ninguna. Si se cambia la repetición, es para toda la serie y no se pregunta.
+- **Mientras se elige, la fecha se ve en su nuevo lugar.** La pregunta está en el panel, sin tapar el calendario. `Esc` o cancelar la devuelve.
+- **El menú de comandos busca en lo ya descargado** (un mes atrás, tres adelante, y los meses visitados) y respeta los filtros. No hay búsqueda en el servidor.
+- **Crear desde el menú abre el formulario lleno;** nada se guarda hasta confirmarlo. Lo que se supuso (la hora sin «am» ni «pm», un día sin hora) se dice en la vista previa.
+- **Las preferencias se guardan en el dispositivo,** como el tema. El horario visible se amplía si hay algo fuera de él, y ocultar el fin de semana solo afecta a Semana y Mes.
+- **Los filtros van en la dirección** y no se agregan al historial: «Atrás» cambia de fecha o de vista, no de filtro.
+- **Desplazamiento entre días.** Deslizar con el dedo, o con dos dedos en el panel táctil, cambia de periodo. Es un periodo por gesto, no un desplazamiento continuo: FullCalendar no lo ofrece.
+- **El clic derecho es solo del mouse.** Con el dedo, mantener presionado arrastra.
+- **Mes con 500 eventos.** Llegar a él toma unos 50 ms. Para lograrlo se recuerdan las conversiones de zona horaria y se calcula cuántos eventos caben por día, en vez de dejar que FullCalendar los dibuje para medir. Una prueba exige menos de 100. Cambiar de vista tarda algo más.
+- **Sin PWA:** ver «Sin HTTPS ni app instalable».
+
+## Pendiente de decidir
 
 - **Atrasadas de más de un mes.** §7 descarga solo un mes hacia atrás, así que una tarea sin terminar más antigua no sale en «Atrasadas». Se propone que Mis Tareas ofrezca también `?atrasadas=true`.

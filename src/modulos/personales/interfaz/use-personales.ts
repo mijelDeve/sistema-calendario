@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { EventoPersonal } from '../dominio/evento-personal';
-import { eliminarPersonal, guardarPersonal } from './acciones';
+import type { CambioDeEvento, EventoPersonal } from '../dominio/evento-personal';
+import { guardarPersonales } from './acciones';
 
 interface Cambio {
   /** `null`: eliminado. */
@@ -50,49 +50,44 @@ export function usePersonales(recibidos: PersonalesRecibidos) {
     return [...porId.values()];
   }, [recibidos.eventos, cambios]);
 
-  /** Guarda (o elimina, con `null`). Devuelve el motivo si no se pudo, y lo deja como estaba. */
-  const cambiar = useCallback(
-    async (id: string, evento: EventoPersonal | null): Promise<string | null> => {
-      const numero = ++contador.current;
-      /** Solo si nadie cambió el mismo evento después. */
-      const siSigue = (hacer: (antes: Map<string, Cambio>) => void) =>
-        setCambios((antes) => {
-          if (antes.get(id)?.numero !== numero) return antes;
-          const nuevos = new Map(antes);
-          hacer(nuevos);
-          return nuevos;
-        });
-      setCambios((antes) => {
+  /** Guarda todos los cambios o ninguno. Devuelve el motivo si no se pudo, y deja todo como estaba. */
+  const cambiar = useCallback(async (lista: readonly CambioDeEvento[]): Promise<string | null> => {
+    const numero = ++contador.current;
+    setCambios((antes) => {
+      const nuevos = new Map(antes);
+      for (const { id, evento } of lista) {
         const previo = antes.get(id);
-        return new Map(antes).set(id, {
+        nuevos.set(id, {
           evento,
           numero,
           guardadoEn: null,
           ...(previo && { previo: { ...previo, previo: undefined } }),
         });
-      });
-
-      let motivo: string | null = null;
-      try {
-        if (evento) {
-          const r = await guardarPersonal(evento);
-          if (!r.ok) motivo = r.error.mensaje;
-        } else await eliminarPersonal(id);
-      } catch {
-        motivo = SIN_SERVIDOR;
       }
-      if (motivo === null)
-        siSigue((nuevos) => nuevos.set(id, { evento, numero, guardadoEn: Date.now() }));
-      else
-        siSigue((nuevos) => {
-          const previo = nuevos.get(id)?.previo;
-          if (previo) nuevos.set(id, previo);
-          else nuevos.delete(id);
-        });
-      return motivo;
-    },
-    [],
-  );
+      return nuevos;
+    });
+
+    let motivo: string | null = null;
+    try {
+      const r = await guardarPersonales(lista);
+      if (!r.ok) motivo = r.error.mensaje;
+    } catch {
+      motivo = SIN_SERVIDOR;
+    }
+    setCambios((antes) => {
+      const nuevos = new Map(antes);
+      for (const { id, evento } of lista) {
+        const actual = antes.get(id);
+        // Alguien cambió el mismo evento después
+        if (actual?.numero !== numero) continue;
+        if (motivo === null) nuevos.set(id, { evento, numero, guardadoEn: Date.now() });
+        else if (actual.previo) nuevos.set(id, actual.previo);
+        else nuevos.delete(id);
+      }
+      return nuevos;
+    });
+    return motivo;
+  }, []);
 
   return { personales, cambiar };
 }

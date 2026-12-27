@@ -9,11 +9,13 @@ import FullCalendar, {
 import interactionPlugin from '@fullcalendar/react/interaction';
 import es from '@fullcalendar/react/locales/es';
 import '@fullcalendar/react/skeleton.css';
+import dayGridPlugin from '@fullcalendar/react/daygrid';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
-import { useEffect, useMemo, useRef, type TouchEvent } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { diaDe, diasEntre, minutosDe, minutosEntre, type Dia } from '@/compartido/dominio/fechas';
 import {
   claveDe,
+  diasQueToca,
   estaHecha,
   finExclusivo,
   sePuedeCambiar,
@@ -22,27 +24,30 @@ import {
 import type { LugarNuevo } from '@/modulos/personales';
 import { DURACION_POR_DEFECTO, type Lugar } from '../dominio/mover-evento';
 import { colorDelEvento, estiloDeColor } from './color';
-import { describir, diaCorto, horaDe, horaDeMinutos, NOMBRE_DE_ORIGEN } from './formato';
+import { describir, diaCorto, horaDe, horaVisible, NOMBRE_DE_ORIGEN } from './formato';
 import { Simbolo } from './simbolo';
-import type { Vista } from './vistas';
+import { PRESION, useDeslizar } from './use-deslizar';
+import { useEventosPorDia } from './use-eventos-por-dia';
+import { CANTIDADES, esVariosDias, periodoDe, type Vista } from './vistas';
 
-const VISTA_DE_FULLCALENDAR: Record<Exclude<Vista, 'agenda'>, string> = {
+const VISTAS_DE_VARIOS_DIAS = Object.fromEntries(
+  CANTIDADES.map((n) => [`dias${n}`, { type: 'timeGrid', duration: { days: Number(n) } }]),
+);
+const NOMBRE_EN_FULLCALENDAR = {
   dia: 'timeGridDay',
-  tres: 'tresDias',
   semana: 'timeGridWeek',
-};
+  mes: 'dayGridMonth',
+} as const;
 
 const FOCO = 'focus-visible:outline-2 focus-visible:outline-acento focus-visible:outline-offset-1';
-/** Arrastre horizontal mínimo para cambiar de periodo, en píxeles. */
-const DESLIZAMIENTO = 60;
-/** Mantener presionado este tiempo empieza un arrastre; menos, es un deslizamiento. */
-const PRESION = 350;
 const AJUSTE = 15;
 
 export interface PropsDeRejilla {
   vista: Exclude<Vista, 'agenda'>;
   fecha: Dia;
   zona: string;
+  /** Horario a la vista, en horas, y si se ven sábado y domingo. */
+  preferencias: { desde: number; hasta: number; finesDeSemana: boolean; reloj12: boolean };
   /** ¿Se cambian las tareas? Lo propio se cambia siempre. */
   editable: boolean;
   ahora: string;
@@ -54,6 +59,7 @@ export interface PropsDeRejilla {
   /** `false` si el cambio no se acepta: el evento vuelve a su lugar. */
   alMover: (clave: string, lugar: Lugar) => boolean;
   alCambiarDePeriodo: (sentido: 1 | -1) => void;
+  alIrAlDia: (dia: Dia) => void;
   /** Clic en un espacio libre, o arrastrar para definir la duración. */
   alCrear: (lugar: LugarNuevo) => void;
 }
@@ -63,12 +69,15 @@ export interface PropsDeRejilla {
  * y le da nuestro aspecto a través de sus opciones de clases, sin tema propio de la librería.
  */
 export default function Rejilla(props: PropsDeRejilla) {
-  const { vista, fecha, zona, editable, ahora, eventos, cruces, elegido } = props;
+  const { vista, fecha, zona, editable, ahora, eventos, cruces, elegido, preferencias } = props;
   const controlador = useCalendarController();
-  const nombreDeVista = VISTA_DE_FULLCALENDAR[vista];
+  const esMes = vista === 'mes';
+  const nombreDeVista = esVariosDias(vista) ? `dias${vista}` : NOMBRE_EN_FULLCALENDAR[vista];
+  const contenedor = useRef<HTMLDivElement>(null);
+  const caben = useEventosPorDia(contenedor);
   const arrastrando = useRef(false);
   const cancelado = useRef(false);
-  const toque = useRef<{ x: number; y: number; t: number } | null>(null);
+  const gestos = useDeslizar(props.alCambiarDePeriodo, () => arrastrando.current);
 
   const porClave = useMemo(() => new Map(eventos.map((e) => [claveDe(e), e])), [eventos]);
   const deFullCalendar = useMemo<EventInput[]>(
@@ -81,10 +90,11 @@ export default function Rejilla(props: PropsDeRejilla) {
         end: finExclusivo(e),
         editable: sePuedeCambiar(e, editable),
         // Una tarea sin hora ocupa un solo día
-        durationEditable: sePuedeCambiar(e, editable) && !(e.tipo === 'tarea' && e.todoElDia),
+        durationEditable:
+          sePuedeCambiar(e, editable) && (e.todoElDia ? e.tipo !== 'tarea' : !esMes),
         color: colorDelEvento(e),
       })),
-    [eventos, editable],
+    [eventos, editable, esMes],
   );
 
   useEffect(() => {
@@ -134,39 +144,42 @@ export default function Rejilla(props: PropsDeRejilla) {
     cancelado.current = false;
   }
 
-  /** Deslizar en horizontal cambia de periodo, salvo que se esté arrastrando un evento. */
-  function alSoltarElDedo(gesto: TouchEvent) {
-    const inicio = toque.current;
-    toque.current = null;
-    const fin = gesto.changedTouches[0];
-    if (!inicio || !fin || arrastrando.current || gesto.timeStamp - inicio.t > PRESION) return;
-    const x = fin.clientX - inicio.x;
-    if (Math.abs(x) < DESLIZAMIENTO || Math.abs(x) < 2 * Math.abs(fin.clientY - inicio.y)) return;
-    props.alCambiarDePeriodo(x < 0 ? 1 : -1);
-  }
+  /** El horario elegido, ampliado si algo a la vista queda fuera: nada se esconde. */
+  const horario = useMemo(() => {
+    if (esMes) return {};
+    let { desde, hasta } = preferencias;
+    const periodo = periodoDe(vista, fecha);
+    for (const e of eventos) {
+      if (e.todoElDia) continue;
+      const { primero, ultimo } = diasQueToca(e, zona);
+      if (primero > periodo.hasta || ultimo < periodo.desde) continue;
+      // Si pasa la medianoche, ocupa el final de un día y el comienzo del otro
+      const cruza = primero !== ultimo;
+      desde = Math.min(desde, cruza ? 0 : Math.floor(minutosDe(e.inicio, zona) / 60));
+      const fin = minutosDe(e.fin, zona) || 1440;
+      hasta = Math.max(hasta, cruza ? 24 : Math.ceil(fin / 60));
+    }
+    return { slotMinTime: { hours: desde }, slotMaxTime: { hours: hasta } };
+  }, [eventos, preferencias, esMes, vista, fecha, zona]);
 
+  /** FullCalendar entrega instantes: el día se lee en la zona del calendario. */
+  const diaDeFecha = (fecha: Date) => diaDe(fecha.toISOString(), zona);
+  const esFinDeSemana = (fecha: Date) =>
+    [0, 6].includes(new Date(`${diaDeFecha(fecha)}T00:00:00Z`).getUTCDay());
   const hoy = diaDe(ahora, zona);
   const minutosAhora = minutosDe(ahora, zona);
 
   return (
-    <div
-      className="h-full"
-      onTouchStart={(gesto) => {
-        const dedo = gesto.touches[0];
-        toque.current =
-          gesto.touches.length === 1 && dedo
-            ? { x: dedo.clientX, y: dedo.clientY, t: gesto.timeStamp }
-            : null;
-      }}
-      onTouchEnd={alSoltarElDedo}
-      onTouchCancel={() => (toque.current = null)}
-    >
+    <div ref={contenedor} className="h-full overscroll-x-none" {...gestos}>
       <FullCalendar
         controller={controlador}
-        plugins={[timeGridPlugin, interactionPlugin]}
+        plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
         initialView={nombreDeVista}
         initialDate={fecha}
-        views={{ tresDias: { type: 'timeGrid', duration: { days: 3 } } }}
+        views={VISTAS_DE_VARIOS_DIAS}
+        // Un día suelto siempre se ve, aunque sea domingo
+        weekends={preferencias.finesDeSemana || (vista !== 'semana' && !esMes)}
+        {...horario}
         headerToolbar={false}
         height="100%"
         locale={es}
@@ -184,7 +197,10 @@ export default function Rejilla(props: PropsDeRejilla) {
         eventMinHeight={22}
         eventShortHeight={48}
         dayNarrowWidth={90}
-        dayMaxEvents={3}
+        dayRowClass={esMes ? 'border-borde border-b' : ''}
+        dayMaxEvents={esMes ? caben : 3}
+        navLinks={esMes}
+        navLinkDayClick={(dia) => props.alIrAlDia(diaDeFecha(dia))}
         forceEventDuration
         defaultTimedEventDuration="01:00"
         slotEventOverlap
@@ -211,8 +227,12 @@ export default function Rejilla(props: PropsDeRejilla) {
             duracion: elegidos <= AJUSTE ? DURACION_POR_DEFECTO : elegidos,
           });
         }}
-        slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-        eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+        slotHeaderContent={({ date }) => horaDe(date.toISOString(), zona)}
+        eventTimeFormat={
+          preferencias.reloj12
+            ? { hour: 'numeric', minute: '2-digit', hour12: true }
+            : { hour: '2-digit', minute: '2-digit', hour12: false }
+        }
         // Eventos
         eventDragStart={alEmpezar}
         eventDragStop={alTerminar}
@@ -246,6 +266,7 @@ export default function Rejilla(props: PropsDeRejilla) {
             );
           return (
             <span
+              data-clave={event.id}
               className="flex min-w-0 flex-1 gap-1.5"
               style={estiloDeColor(evento)}
               title={
@@ -270,13 +291,19 @@ export default function Rejilla(props: PropsDeRejilla) {
                 <b
                   className={joinClassNames(
                     'block font-[580]',
-                    (event.allDay || isShort) && 'truncate',
-                    estaHecha(evento) && 'text-tenue font-[450] line-through',
+                    (event.allDay || isShort || esMes) && 'truncate',
+                    (estaHecha(evento) || evento.estado === 'cancelada') &&
+                      'text-tenue font-[450] line-through',
                   )}
                 >
+                  {esMes && !event.allDay && (
+                    <span className="text-secundario cifras mr-1 inline-block font-[450]">
+                      {horaDe(evento.inicio, zona)}
+                    </span>
+                  )}
                   {event.title}
                 </b>
-                {!event.allDay && (!isShort || isMirror) && (
+                {!esMes && !event.allDay && (!isShort || isMirror) && (
                   <span className="text-secundario cifras block text-[12px]">
                     {/* Mientras se arrastra, el horario completo */}
                     {isMirror ? timeText : horaDe(evento.inicio, zona)}
@@ -300,7 +327,9 @@ export default function Rejilla(props: PropsDeRejilla) {
           );
         }}
         rowEventClass="mx-[3px] mb-[3px]"
-        rowEventInnerClass="flex min-w-0 px-1.5 py-1"
+        rowEventInnerClass={joinClassNames('flex min-w-0 px-1.5', esMes ? 'py-px' : 'py-1')}
+        listItemEventClass="mx-[3px] mb-[3px]"
+        listItemEventInnerClass="flex min-w-0 px-1.5 py-px"
         columnEventInnerClass={({ isShort }) =>
           joinClassNames('flex h-full overflow-clip px-1.5', isShort ? 'py-0.5' : 'py-1')
         }
@@ -314,8 +343,14 @@ export default function Rejilla(props: PropsDeRejilla) {
         // Cabecera de los días
         dayHeaderAlign="start"
         dayHeaderClass="border border-transparent"
-        dayHeaderContent={({ date }) => {
-          const dia = date.toISOString().slice(0, 10);
+        dayHeaderContent={({ date, inPopover }) => {
+          const dia = diaDeFecha(date);
+          if (esMes && !inPopover)
+            return (
+              <span className="text-secundario block px-2 pt-1 pb-2 text-[13px]">
+                {diaCorto(dia)}
+              </span>
+            );
           const esHoy = dia === hoy;
           return (
             <span
@@ -337,13 +372,33 @@ export default function Rejilla(props: PropsDeRejilla) {
             </span>
           );
         }}
+        // Mes
+        dayCellTopContent={({ date, isOther, inPopover }) => {
+          if (!esMes || inPopover) return null;
+          const dia = diaDeFecha(date);
+          return (
+            <span
+              className={joinClassNames(
+                'cifras m-1 inline-block min-w-6 rounded-[6px] px-1 text-center text-[13px] leading-6 font-semibold',
+                dia === hoy ? 'bg-acento text-acento-texto' : isOther && 'text-tenue font-[450]',
+              )}
+            >
+              {Number(dia.slice(8))}
+            </span>
+          );
+        }}
         // Franja de todo el día
         allDayHeaderClass="items-start justify-end"
         allDayHeaderInnerClass="text-tenue py-1.5 pr-2 pl-1 text-end text-[12px] leading-[14px]"
         allDayText="Día"
         allDayDividerClass="border-borde border-b"
-        dayCellClass="border-borde border"
-        dayCellBottomClass="min-h-2"
+        dayCellClass={({ date, isToday }) =>
+          joinClassNames(
+            'border-borde border',
+            esMes && !isToday && esFinDeSemana(date) && 'bg-lienzo',
+          )
+        }
+        dayCellBottomClass={esMes ? '' : 'min-h-2'}
         moreLinkClass={joinClassNames('mx-[3px] rounded-[7px] text-[12px] text-secundario', FOCO)}
         moreLinkInnerClass="px-1.5 py-0.5"
         popoverClass="bg-superficie border-borde rounded-panel shadow-flotante z-50 border p-2"
@@ -359,10 +414,7 @@ export default function Rejilla(props: PropsDeRejilla) {
         }
         slotLaneClass="border-borde border"
         dayLaneClass={({ isToday, date }) =>
-          joinClassNames(
-            'border-borde border',
-            !isToday && [0, 6].includes(date.getUTCDay()) && 'bg-lienzo',
-          )
+          joinClassNames('border-borde border', !isToday && esFinDeSemana(date) && 'bg-lienzo')
         }
         dayLaneInnerClass="mx-[2px]"
         nowIndicatorLineClass="border-acento -mt-px border-t-2"
@@ -370,7 +422,7 @@ export default function Rejilla(props: PropsDeRejilla) {
         nowIndicatorHeaderClass="flex justify-end"
         nowIndicatorHeaderContent={() => (
           <span className="bg-superficie text-acento cifras -mt-[8px] py-0.5 pr-2 pl-1 text-[12px] leading-[12px] font-[640]">
-            {horaDeMinutos(minutosAhora)}
+            {horaVisible(minutosAhora)}
           </span>
         )}
       />

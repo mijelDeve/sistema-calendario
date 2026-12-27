@@ -8,6 +8,9 @@ export interface Grupo {
 
 export const claveDeGrupo = (g: Grupo) => `${g.origen}:${g.proyecto?.id ?? ''}`;
 
+export const nombreDeGrupo = (g: Grupo) =>
+  g.proyecto?.nombre ?? (g.origen === 'calendario' ? 'Mis eventos' : 'Sin proyecto');
+
 const ORDEN: Origen[] = ['mis-tareas', 'proyectos', 'calendario'];
 
 /** Sistemas en orden fijo; dentro, los proyectos por nombre y al final lo que no tiene. */
