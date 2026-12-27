@@ -37,6 +37,21 @@ export function moverEvento(evento: Evento, lugar: Lugar, zona: string): EventoC
   return { ...evento, todoElDia: false, inicio, fin: sumarMinutos(inicio, duracion) };
 }
 
+/** La tarea sin día ni hora. */
+export const quitarDia = (evento: Evento): Evento => ({
+  ...evento,
+  todoElDia: true,
+  inicio: null,
+  fin: null,
+});
+
+/**
+ * Solo si nadie más le puso fecha: en una tarea que viene de un proyecto, quitar el día borraría
+ * también la fecha del proyecto, y no habría cómo deshacerlo.
+ */
+export const sePuedeQuitarDia = (evento: Evento) =>
+  evento.tipo === 'tarea' && tieneFecha(evento) && !evento.fechaLimite;
+
 /** Marca o desmarca una tarea. Lo que no es tarea queda igual. */
 export const completarTarea = (evento: Evento, hecha: boolean): Evento =>
   evento.tipo === 'tarea' ? { ...evento, estado: hecha ? 'hecha' : 'por_hacer' } : evento;

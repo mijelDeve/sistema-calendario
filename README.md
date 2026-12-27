@@ -2,7 +2,7 @@
 
 Todo lo que tiene fecha en mis sistemas, en un solo lugar. La especificación está en `CALENDARIO.md`; las decisiones, en `docs/decisiones.md`.
 
-**Estado:** etapa 3. Se crean eventos propios, también con repetición. Las tareas de Mis Tareas y los hitos y entregas de Proyectos son **solo para consultar**; planificarlos desde aquí llega en la etapa 4.
+**Estado:** etapa 4. Se crean eventos propios, también con repetición, y se planifican las tareas de Mis Tareas: día, hora, duración y completar. Los cambios se guardan allá. Los hitos y entregas de Proyectos son **solo para consultar**.
 
 **Crear un evento:** clic en un espacio libre, arrastrar para definir la duración, la tecla `C` o el botón «Crear».
 
@@ -22,7 +22,7 @@ Sin sistemas conectados, el calendario muestra solo los eventos propios. Con `AP
 
 ## Conectar Mis Tareas y Proyectos
 
-Cada sistema tiene su propia clave de solo lectura. Orden: Mis Tareas, Proyectos y Calendario.
+Cada sistema tiene su propia clave. La de Proyectos solo lee; la de Mis Tareas lee y planifica. Orden: Mis Tareas, Proyectos y Calendario.
 
 1. Genera dos claves, una por sistema: `openssl rand -hex 32`.
 2. En el `.env` de **Mis Tareas**, agrega `calendario:<clave 1>` a `API_KEYS`, separada por una coma de las que ya haya.

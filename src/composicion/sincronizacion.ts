@@ -6,13 +6,14 @@ import type {
   FuenteDeEventos,
   Rango,
 } from '@/modulos/fuentes/aplicacion/puertos/fuente-de-eventos';
+import type { OrigenExterno } from '@/modulos/fuentes';
 import { FuenteHttp } from '@/modulos/fuentes/infraestructura/http/fuente-http';
 import { copiaLocal, reloj } from './contenedor';
 
 const CADA = 5 * 60_000;
 
 /** Los sistemas con dirección y clave configuradas. */
-function fuentes(): FuenteDeEventos[] {
+export function sistemas() {
   const e = entorno();
   if (e.APP_DATOS_DE_EJEMPLO === 'si') return [];
   return [
@@ -31,11 +32,11 @@ function fuentes(): FuenteDeEventos[] {
       conSinDia: false,
     },
   ].flatMap(({ origen, url, clave, publica, conSinDia }) =>
-    url && clave
-      ? [new FuenteHttp({ origen, url, clave, urlPublica: publica ?? url, conSinDia })]
-      : [],
+    url && clave ? [{ origen, url, clave, urlPublica: publica ?? url, conSinDia }] : [],
   );
 }
+
+const fuentes = (): FuenteDeEventos[] => sistemas().map((s) => new FuenteHttp(s));
 
 /**
  * Lo que está en curso por fuente. Vive en `globalThis` porque Next.js puede cargar este archivo
@@ -65,6 +66,14 @@ function sincronizarUna(fuente: FuenteDeEventos, rango: Rango, principal: boolea
     });
   enCurso.set(fuente.origen, { rango: clave, promesa });
   return promesa;
+}
+
+/** Si hay una sincronización en curso, hace algo cuando termine. */
+export function alTerminarDeSincronizar(origen: OrigenExterno, hacer: () => Promise<void>) {
+  void enCurso
+    .get(origen)
+    ?.promesa.then(hacer)
+    .catch((error: unknown) => console.error(`[${origen}] No se pudo copiar un cambio:`, error));
 }
 
 /** El rango habitual de todas las fuentes y, si `periodo` queda fuera, también sus meses. */

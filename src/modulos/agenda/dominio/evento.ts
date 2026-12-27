@@ -47,9 +47,9 @@ export const claveDe = (e: Pick<Evento, 'origen' | 'id'>) => `${e.origen}:${e.id
 /** Reuniones, hitos, entregas y cobros se cambian en su sistema, no aquí (§2). */
 export const sePuedeMover = (e: Evento) => e.tipo === 'tarea' || e.tipo === 'personal';
 
-/** Los propios siempre; los demás, solo con datos de ejemplo hasta la etapa 4. */
-export const sePuedeCambiar = (e: Evento, deEjemplo: boolean) =>
-  e.propio !== undefined || (deEjemplo && sePuedeMover(e));
+/** Los propios siempre; las tareas, si Mis Tareas está conectado. */
+export const sePuedeCambiar = (e: Evento, conTareas: boolean) =>
+  e.propio !== undefined || (conTareas && sePuedeMover(e));
 
 export const estaHecha = (e: Evento) => e.estado === 'hecha';
 

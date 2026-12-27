@@ -43,7 +43,7 @@ import {
 import { compararEnElDia } from '../dominio/agrupar-por-dia';
 import { detectarCruces } from '../dominio/detectar-cruces';
 import { claveDe, estaHecha, tieneFecha, type Evento } from '../dominio/evento';
-import { DURACION_POR_DEFECTO, type Lugar } from '../dominio/mover-evento';
+import { DURACION_POR_DEFECTO, sePuedeQuitarDia, type Lugar } from '../dominio/mover-evento';
 import { tareasAtrasadas } from '../dominio/tareas-atrasadas';
 import { Grupos, MesPequeno, TareasPorPlanificar } from './barra-lateral';
 import { colorDe, estiloDeColor } from './color';
@@ -87,7 +87,6 @@ export function PantallaDeCalendario({
   soloAgenda?: boolean;
 }) {
   const { zona } = datos.agenda;
-  const editable = datos.deEjemplo;
   const ahora = useAhora(datos.agenda.ahora);
   const hoy = diaDe(ahora, zona);
   const escritorio = useMedio(ESCRITORIO);
@@ -102,7 +101,17 @@ export function PantallaDeCalendario({
   const { agenda, fuentes, actualizando, sinServidor, actualizar, faltaDescargar, ...recibido } =
     useDatos(datos, { desde, hasta });
   const historial = useHistorial();
-  const { eventos: ajenos, mover, alternarHecha } = useEventos(agenda.eventos, zona, historial);
+  /** Las tareas se cambian en Mis Tareas: tiene que estar conectado. */
+  const editable = datos.deEjemplo || fuentes.some((f) => f.origen === 'mis-tareas' && f.conectada);
+  const {
+    eventos: ajenos,
+    mover,
+    dejarSinDia,
+    alternarHecha,
+  } = useEventos({ eventos: agenda.eventos, pedidoEn: recibido.pedidoEn }, zona, historial, {
+    deEjemplo: datos.deEjemplo,
+    alFallar: actualizar,
+  });
   const { personales, cambiar: cambiarPersonal } = usePersonales({
     eventos: recibido.personales,
     pedidoEn: recibido.pedidoEn,
@@ -363,6 +372,7 @@ export function PantallaDeCalendario({
         zona={zona}
         editable={editable}
         alMover={(lugar) => mover(elegido, lugar)}
+        alQuitarDia={sePuedeQuitarDia(elegido) ? () => dejarSinDia(elegido) : undefined}
         alAlternarHecha={() => alternarHecha(elegido)}
         propio={
           propioElegido && elegido.propio

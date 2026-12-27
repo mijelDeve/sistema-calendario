@@ -7,7 +7,7 @@ import type {
   Rango,
 } from '../../aplicacion/puertos/fuente-de-eventos';
 import type { FalloDeFuente, OrigenExterno } from '../../dominio/estado-de-fuente';
-import { enlaceSeguro, idLegible, leerEvento, pagina } from './contrato';
+import { conEnlaceSeguro, idLegible, leerEvento, pagina } from './contrato';
 
 export interface ConfiguracionDeFuente {
   readonly origen: OrigenExterno;
@@ -54,9 +54,7 @@ export class FuenteHttp implements FuenteDeEventos {
       for (const dato of datos.valor) {
         const evento = leerEvento(dato, this.origen, tieneDia);
         if (evento) {
-          const { enlace, ...resto } = evento;
-          const seguro = enlaceSeguro(enlace, this.configuracion.urlPublica);
-          eventos.set(evento.id, { ...resto, ...(seguro && { enlace: seguro }) });
+          eventos.set(evento.id, conEnlaceSeguro(evento, this.configuracion.urlPublica));
           continue;
         }
         const id = idLegible(dato);

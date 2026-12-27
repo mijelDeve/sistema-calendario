@@ -55,6 +55,18 @@ Decisiones tomadas donde `CALENDARIO.md` deja margen y diferencias con lo que pi
 - **Un cambio sin confirmar manda sobre lo que llegue del servidor** hasta una lectura pedida después de guardarlo.
 - **El aviso de conexión ya no desaparece al actualizar:** movía la rejilla y un clic podía caer en otra hora.
 
+## Etapa 4
+
+- **Solo cambia Mis Tareas.** El calendario pide el cambio y guarda en su copia lo que Mis Tareas responde. Sin Mis Tareas conectado, las tareas no se pueden cambiar.
+- **Los cambios de una misma tarea se envían de uno en uno,** cada uno con la versión que dejó el anterior. Si uno falla, los que esperaban detrás se descartan.
+- **Sin reintentos automáticos al guardar:** la tarea vuelve a su lugar con el motivo.
+- **Un `409` no se sobrescribe:** se muestra la versión actual y se avisa.
+- **La copia no retrocede.** Una sincronización que empezó antes del cambio no lo borra: al terminar, el cambio se vuelve a copiar.
+- **«Quitar día» no aparece en tareas con fecha límite.** En Mis Tareas borraría también la fecha del proyecto, sin forma de deshacerlo.
+- **Deshacer «completada» la deja «Por hacer»,** aunque antes estuviera «En progreso»: el contrato solo tiene hecha o no hecha.
+- **Los campos de día y hora esperan 0,7 segundos** antes de guardar, para no enviar una fecha a medio escribir.
+- **Es una ruta (`/api/tareas/{id}/planificacion`) y no una Server Action,** por lo mismo que `/api/actualizar`.
+
 ## Pendiente de decidir
 
 - **Cambiar una sola fecha de una serie** («Solo este evento» de Google). Contradice §8, así que se propone y no se hizo.

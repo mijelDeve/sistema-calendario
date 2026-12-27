@@ -11,11 +11,46 @@ const POR_INSERCION = 500;
 const tocaElRango = ({ desde, hasta }: Rango) =>
   and(lte(t.primerDia, hasta), gte(t.ultimoDia, desde));
 
+const LO_NUEVO = {
+  primerDia: sql`excluded.primer_dia`,
+  ultimoDia: sql`excluded.ultimo_dia`,
+  datos: sql`excluded.datos`,
+};
+
 export class CopiaLocalDrizzle implements CopiaLocal {
   constructor(
     private readonly bd: BaseDeDatos,
     private readonly zona: string,
   ) {}
+
+  private filaDe(origen: OrigenExterno, datos: EventoDeFuente) {
+    const dias =
+      datos.inicio === null || datos.fin === null
+        ? null
+        : datos.todoElDia
+          ? { primero: datos.inicio, ultimo: datos.fin }
+          : diasDelIntervalo(datos.inicio, datos.fin, this.zona);
+    return {
+      origen,
+      id: datos.id,
+      primerDia: dias?.primero ?? null,
+      ultimoDia: dias?.ultimo ?? null,
+      datos,
+    };
+  }
+
+  async guardar(evento: EventoDeFuente) {
+    if (evento.origen === 'calendario') return;
+    await this.bd
+      .insert(t)
+      .values(this.filaDe(evento.origen, evento))
+      .onConflictDoUpdate({
+        target: [t.origen, t.id],
+        set: LO_NUEVO,
+        // Los instantes se guardan todos con el mismo formato: se comparan como texto
+        setWhere: sql`excluded.datos->>'modificadoEn' >= ${t.datos}->>'modificadoEn'`,
+      });
+  }
 
   async reemplazar(
     origen: OrigenExterno,
@@ -23,21 +58,7 @@ export class CopiaLocalDrizzle implements CopiaLocal {
     eventos: readonly EventoDeFuente[],
     conservar: readonly string[] | 'todo',
   ) {
-    const filas = eventos.map((datos) => {
-      const dias =
-        datos.inicio === null || datos.fin === null
-          ? null
-          : datos.todoElDia
-            ? { primero: datos.inicio, ultimo: datos.fin }
-            : diasDelIntervalo(datos.inicio, datos.fin, this.zona);
-      return {
-        origen,
-        id: datos.id,
-        primerDia: dias?.primero ?? null,
-        ultimoDia: dias?.ultimo ?? null,
-        datos,
-      };
-    });
+    const filas = eventos.map((datos) => this.filaDe(origen, datos));
     await this.bd.transaction(async (tx) => {
       if (conservar !== 'todo') {
         const vigentes = [...eventos.map((e) => e.id), ...conservar];
@@ -57,11 +78,7 @@ export class CopiaLocalDrizzle implements CopiaLocal {
           .values(filas.slice(i, i + POR_INSERCION))
           .onConflictDoUpdate({
             target: [t.origen, t.id],
-            set: {
-              primerDia: sql`excluded.primer_dia`,
-              ultimoDia: sql`excluded.ultimo_dia`,
-              datos: sql`excluded.datos`,
-            },
+            set: LO_NUEVO,
           });
       }
     });

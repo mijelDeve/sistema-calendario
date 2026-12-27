@@ -76,6 +76,22 @@ export function leerEvento(
   return { ...evento.data, ...identidad.data } as EventoDeFuente;
 }
 
+/** Un evento suelto, como el que responde Mis Tareas al planificar. */
+export function leerEventoConEnlace(
+  dato: unknown,
+  origen: OrigenExterno,
+  publica: string,
+): EventoDeFuente | null {
+  const evento = leerEvento(dato, origen, true) ?? leerEvento(dato, origen, false);
+  return evento && conEnlaceSeguro(evento, publica);
+}
+
+export function conEnlaceSeguro(evento: EventoDeFuente, publica: string): EventoDeFuente {
+  const { enlace, ...resto } = evento;
+  const seguro = enlaceSeguro(enlace, publica);
+  return { ...resto, ...(seguro && { enlace: seguro }) };
+}
+
 export const idLegible = (dato: unknown): string | null =>
   z.object({ id: comun.id }).safeParse(dato).data?.id ?? null;
 

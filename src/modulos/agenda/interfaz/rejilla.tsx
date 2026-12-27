@@ -43,7 +43,7 @@ export interface PropsDeRejilla {
   vista: Exclude<Vista, 'agenda'>;
   fecha: Dia;
   zona: string;
-  /** Con datos de ejemplo también se cambian las tareas. Lo propio se cambia siempre. */
+  /** ¿Se cambian las tareas? Lo propio se cambia siempre. */
   editable: boolean;
   ahora: string;
   eventos: readonly EventoConFecha[];
@@ -237,7 +237,13 @@ export default function Rejilla(props: PropsDeRejilla) {
         eventContent={({ event, timeText, isShort, isMirror }) => {
           const evento = porClave.get(event.id);
           if (!evento)
-            return <b className="cifras px-1.5 py-1 font-[580]">{event.title || timeText}</b>;
+            // Lo que llega de la barra lateral, o el espacio que se está marcando
+            return (
+              <span className="cifras min-w-0 px-1.5 py-1">
+                {event.title && <b className="block truncate font-[580]">{event.title}</b>}
+                {timeText && <span className="block text-[12px]">{timeText}</span>}
+              </span>
+            );
           return (
             <span
               className="flex min-w-0 flex-1 gap-1.5"

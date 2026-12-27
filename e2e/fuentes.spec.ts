@@ -36,38 +36,18 @@ test('un mes lejano se descarga al llegar', async ({ page }) => {
   await expect(page.getByText('Descargando estos días…')).toHaveCount(0);
 });
 
-test('en el celular el detalle no ofrece cambios', async ({ page }, info) => {
+test('en el celular el detalle permite cambiar la tarea y abrirla', async ({ page }, info) => {
   test.skip(info.project.name !== 'movil');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Atrasadas' })).toBeVisible();
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
   await page.getByRole('button', { name: /Tarea: Tarea real de hoy/ }).tap();
   const panel = page.getByRole('dialog', { name: 'Tarea real de hoy' });
   await expect(panel).toContainText('Viernes 8 de enero');
-  await expect(panel).toContainText('Se cambia en Mis Tareas.');
-  await expect(panel.getByLabel('Hora')).toHaveCount(0);
+  await expect(panel.getByLabel('Hora')).toHaveValue('15:00');
+  // Quitar el día borraría la fecha que le puso su proyecto
+  await expect(panel.getByRole('button', { name: 'Quitar día' })).toHaveCount(0);
   await expect(panel.getByRole('link', { name: 'Abrir en Mis Tareas' })).toHaveAttribute(
     'href',
     'http://mis-tareas.prueba:3300/?tarea=1',
   );
-});
-
-test('con datos reales no se arrastra nada', async ({ page }, info) => {
-  test.skip(info.project.name !== 'escritorio');
-  await page.goto('/calendario');
-  const tarea = evento(page, 'Tarea real de hoy');
-  await expect(tarea).toBeVisible();
-  for (const origen of [
-    tarea,
-    page.getByRole('region', { name: 'Sin día' }).getByText('Sin día real'),
-  ]) {
-    const antes = (await origen.boundingBox())!;
-    await page.mouse.move(antes.x + 40, antes.y + 12);
-    await page.mouse.down();
-    await page.mouse.move(antes.x + 300, antes.y + 60, { steps: 6 });
-    await page.mouse.up();
-    expect(await origen.boundingBox()).toEqual(antes);
-  }
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
-  await expect(page.getByText('Datos de ejemplo')).toHaveCount(0);
 });

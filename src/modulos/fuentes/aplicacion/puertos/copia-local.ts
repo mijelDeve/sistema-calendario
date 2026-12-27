@@ -13,6 +13,8 @@ export interface CopiaLocal {
     eventos: readonly EventoDeFuente[],
     conservar: readonly string[] | 'todo',
   ): Promise<void>;
+  /** Un solo evento, salvo que ya haya una versión más nueva. */
+  guardar(evento: EventoDeFuente): Promise<void>;
   anotarExito(origen: OrigenExterno, cuando: Date, omitidos: number): Promise<void>;
   /** No cambia la fecha de la última copia buena. */
   anotarFallo(origen: OrigenExterno, fallo: FalloDeFuente): Promise<void>;

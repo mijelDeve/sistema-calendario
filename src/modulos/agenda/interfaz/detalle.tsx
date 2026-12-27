@@ -1,6 +1,7 @@
 'use client';
 
 import { ExternalLinkIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { diaDe, lunesDe, minutosDe, sumarDias, type Dia } from '@/compartido/dominio/fechas';
 import { Boton } from '@/compartido/interfaz/boton';
 import { CAMPO } from '@/compartido/interfaz/campo';
@@ -31,17 +32,57 @@ const DURACIONES = [15, 30, 45, 60, 90, 120, 180, 240];
 const textoDeDuracion = (m: number) =>
   m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 
+const PAUSA = 700;
+
+/** Espera a que se termine de escribir: cada cambio se guarda en Mis Tareas. */
+function CampoConPausa({
+  valor,
+  alCambiar,
+  ...resto
+}: {
+  valor: string;
+  alCambiar: (valor: string) => void;
+  type: 'date' | 'time';
+  step?: number;
+  disabled?: boolean;
+}) {
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const aplicar = (nuevo: string) => {
+    clearTimeout(espera.current);
+    setEscrito(null);
+    if (nuevo !== valor) alCambiar(nuevo);
+  };
+  return (
+    <input
+      {...resto}
+      className={CAMPO}
+      value={escrito ?? valor}
+      onChange={(e) => {
+        const nuevo = e.target.value;
+        setEscrito(nuevo);
+        clearTimeout(espera.current);
+        // Vacío puede ser a medio escribir: se decide al salir
+        if (nuevo) espera.current = setTimeout(() => aplicar(nuevo), PAUSA);
+      }}
+      onBlur={() => escrito !== null && aplicar(escrito)}
+    />
+  );
+}
+
 /** Mover sin arrastrar: accesos rápidos, día, hora y duración (§9). */
 function CambiarFecha({
   evento,
   hoy,
   zona,
   alMover,
+  alQuitarDia,
 }: {
   evento: Evento;
   hoy: Dia;
   zona: string;
   alMover: (lugar: Lugar) => void;
+  alQuitarDia?: () => void;
 }) {
   const conFecha = tieneFecha(evento) ? evento : null;
   const conHora = conFecha && !conFecha.todoElDia ? conFecha : null;
@@ -68,27 +109,27 @@ function CambiarFecha({
             {nombre}
           </Boton>
         ))}
+        {alQuitarDia && <Boton onClick={alQuitarDia}>Quitar día</Boton>}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-1">
         <label className="col-span-2 text-[13px] font-medium lg:col-span-1">
           Día
-          <input
+          <CampoConPausa
             type="date"
-            className={CAMPO}
-            value={dia}
-            onChange={(e) => e.target.value && alMover({ dia: e.target.value, minutos })}
+            valor={dia}
+            // Al escribir el año, «2» ya es una fecha: el 0002
+            alCambiar={(v) => v >= '2000' && alMover({ dia: v, minutos })}
           />
         </label>
         <label className="text-[13px] font-medium">
           Hora
-          <input
+          <CampoConPausa
             type="time"
             step={900}
-            className={CAMPO}
             disabled={!conFecha}
-            value={minutos === null ? '' : horaDeMinutos(minutos)}
-            onChange={(e) => {
-              const [h, m] = e.target.value.split(':').map(Number);
+            valor={minutos === null ? '' : horaDeMinutos(minutos)}
+            alCambiar={(v) => {
+              const [h, m] = v.split(':').map(Number);
               alMover({ dia, minutos: h === undefined || m === undefined ? null : h * 60 + m });
             }}
           />
@@ -124,6 +165,7 @@ export function Detalle({
   zona,
   editable,
   alMover,
+  alQuitarDia,
   alAlternarHecha,
   propio,
 }: {
@@ -133,6 +175,7 @@ export function Detalle({
   zona: string;
   editable: boolean;
   alMover: (lugar: Lugar) => void;
+  alQuitarDia?: () => void;
   alAlternarHecha: () => void;
   /** Solo en un evento propio. */
   propio?: {
@@ -224,7 +267,13 @@ export function Detalle({
           </Boton>
         </div>
       ) : sePuedeCambiar(evento, editable) ? (
-        <CambiarFecha evento={evento} hoy={hoy} zona={zona} alMover={alMover} />
+        <CambiarFecha
+          evento={evento}
+          hoy={hoy}
+          zona={zona}
+          alMover={alMover}
+          alQuitarDia={alQuitarDia}
+        />
       ) : (
         <p className="text-secundario mt-4 text-[13px] leading-[18px]">Se cambia en {sistema}.</p>
       )}
