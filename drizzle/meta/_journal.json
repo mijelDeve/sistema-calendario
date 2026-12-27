@@ -8,6 +8,13 @@
       "when": 1798398807539,
       "tag": "0000_copia_de_fuentes",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798401048898,
+      "tag": "0001_eventos_personales",
+      "breakpoints": true
     }
   ]
 }

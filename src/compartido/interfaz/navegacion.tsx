@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDaysIcon, ListIcon, Settings2Icon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ListIcon, PlusIcon, Settings2Icon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -12,7 +12,6 @@ const enlaceLateral =
 const enlaceInferior =
   'text-secundario aria-[current=page]:text-acento flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] leading-[14px] font-semibold';
 
-/** Solo destinos que ya existen: «Crear» se suma con los eventos personales (etapa 3). */
 const DESTINOS: { href: string; nombre: string; Icono: LucideIcon }[] = [
   { href: '/', nombre: 'Agenda', Icono: ListIcon },
   { href: '/calendario', nombre: 'Calendario', Icono: CalendarDaysIcon },
@@ -26,12 +25,30 @@ const DESTINOS: { href: string; nombre: string; Icono: LucideIcon }[] = [
 export function Navegacion({
   lateral,
   lateralVisible = true,
+  alCrear,
 }: {
   lateral?: ReactNode;
   lateralVisible?: boolean;
+  /** Crea un evento aquí mismo. Sin esto, «Crear» lleva a la agenda. */
+  alCrear?: () => void;
 }) {
   const ruta = usePathname();
   const actual = (href: string) => (ruta === href ? 'page' : undefined);
+
+  const inferior = ({ href, nombre, Icono }: (typeof DESTINOS)[number]) => (
+    <Link key={href} href={href} aria-current={actual(href)} className={enlaceInferior}>
+      <Icono className="size-5" aria-hidden />
+      {nombre}
+    </Link>
+  );
+  const crear = (
+    <>
+      <span className="bg-acento text-acento-texto grid h-[22px] w-9 place-items-center rounded-full">
+        <PlusIcon className="size-4" strokeWidth={2.75} aria-hidden />
+      </span>
+      Crear
+    </>
+  );
 
   return (
     <>
@@ -64,14 +81,19 @@ export function Navegacion({
 
       <nav
         aria-label="Principal"
-        className="border-borde bg-superficie fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="border-borde bg-superficie fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {DESTINOS.map(({ href, nombre, Icono }) => (
-          <Link key={href} href={href} aria-current={actual(href)} className={enlaceInferior}>
-            <Icono className="size-5" aria-hidden />
-            {nombre}
+        {DESTINOS.slice(0, 2).map(inferior)}
+        {alCrear ? (
+          <button type="button" onClick={alCrear} className={enlaceInferior}>
+            {crear}
+          </button>
+        ) : (
+          <Link href="/?crear=si" className={enlaceInferior}>
+            {crear}
           </Link>
-        ))}
+        )}
+        {DESTINOS.slice(2).map(inferior)}
         <SelectorSistemas
           conEtiqueta
           className={`pulsable size-auto rounded-none [@media(hover:hover)]:hover:bg-transparent ${enlaceInferior}`}

@@ -41,6 +41,10 @@ export const colorDe = (hex: string | undefined) =>
     ? `light-dark(${ajustarColor(hex, 'claro')}, ${ajustarColor(hex, 'oscuro')})`
     : NEUTRO;
 
+/** El de un evento propio, o el de su proyecto. */
+export const colorDelEvento = (e: Pick<Evento, 'proyecto' | 'color'>) =>
+  colorDe(e.color ?? e.proyecto?.color);
+
 /** Define `--c`, que usan los iconos, casillas y puntos. */
-export const estiloDeColor = (evento: Pick<Evento, 'proyecto'>) =>
-  ({ '--c': colorDe(evento.proyecto?.color) }) as CSSProperties;
+export const estiloDeColor = (evento: Pick<Evento, 'proyecto' | 'color'>) =>
+  ({ '--c': colorDelEvento(evento) }) as CSSProperties;

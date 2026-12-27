@@ -2,7 +2,9 @@
 
 Todo lo que tiene fecha en mis sistemas, en un solo lugar. La especificación está en `CALENDARIO.md`; las decisiones, en `docs/decisiones.md`.
 
-**Estado:** etapa 2. Muestra las tareas de Mis Tareas y los hitos y entregas de Proyectos, **solo para consultar**. Los eventos personales llegan en la etapa 3; planificar desde aquí, en la 4.
+**Estado:** etapa 3. Se crean eventos propios, también con repetición. Las tareas de Mis Tareas y los hitos y entregas de Proyectos son **solo para consultar**; planificarlos desde aquí llega en la etapa 4.
+
+**Crear un evento:** clic en un espacio libre, arrastrar para definir la duración, la tecla `C` o el botón «Crear».
 
 ## Desarrollo
 
@@ -16,7 +18,7 @@ pnpm dev            # http://127.0.0.1:3900
 
 Revisión completa: `pnpm check` (tipos, lint, formato, pruebas y compilación), `pnpm test:integration` y `pnpm test:e2e`.
 
-Sin sistemas conectados, el calendario sale vacío. Con `APP_DATOS_DE_EJEMPLO=si` muestra datos inventados.
+Sin sistemas conectados, el calendario muestra solo los eventos propios. Con `APP_DATOS_DE_EJEMPLO=si` muestra datos inventados.
 
 ## Conectar Mis Tareas y Proyectos
 
@@ -49,5 +51,16 @@ docker compose up -d --build
 ```
 
 Las migraciones se aplican solas al arrancar.
+
+## Respaldos
+
+Los eventos propios no existen en ningún otro lugar. Detalles en `docs/respaldos.md`.
+
+```bash
+scripts/respaldo/respaldar.sh /ruta/de/respaldos
+scripts/respaldo/restaurar.sh calendario-FECHA.dump
+```
+
+## Seguridad
 
 **No tiene login:** la protección es la red. Publícala solo en la IP de tu VPN (`APP_BIND`), nunca en `0.0.0.0` ni en internet. Pon en `APP_HOSTS` la IP o el nombre con que la abres; cualquier otra dirección recibe un 403.

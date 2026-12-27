@@ -15,7 +15,7 @@ export interface Lugar {
   readonly dia: Dia;
   /** Minutos desde la medianoche, o `null` para todo el día. */
   readonly minutos: number | null;
-  /** Sin valor, conserva la que tenía o usa 60 minutos. */
+  /** Minutos, o días si es de todo el día. Sin valor, conserva la que tenía o usa 60 minutos. */
   readonly duracion?: number;
 }
 
@@ -23,8 +23,10 @@ export interface Lugar {
 export function moverEvento(evento: Evento, lugar: Lugar, zona: string): EventoConFecha | null {
   if (!sePuedeMover(evento)) return null;
   if (lugar.minutos === null) {
-    const dias = tieneFecha(evento) && evento.todoElDia ? diasEntre(evento.inicio, evento.fin) : 0;
-    return { ...evento, todoElDia: true, inicio: lugar.dia, fin: sumarDias(lugar.dia, dias) };
+    const anteriores =
+      tieneFecha(evento) && evento.todoElDia ? diasEntre(evento.inicio, evento.fin) + 1 : 1;
+    const dias = lugar.duracion ?? anteriores;
+    return { ...evento, todoElDia: true, inicio: lugar.dia, fin: sumarDias(lugar.dia, dias - 1) };
   }
   const anterior =
     tieneFecha(evento) && !evento.todoElDia

@@ -134,7 +134,9 @@ export function Grupos({
                   visible && 'bg-(--c)',
                 )}
               />
-              <span className="truncate">{g.proyecto?.nombre ?? 'Sin proyecto'}</span>
+              <span className="truncate">
+                {g.proyecto?.nombre ?? (origen === 'calendario' ? 'Mis eventos' : 'Sin proyecto')}
+              </span>
             </button>
           );
         })}

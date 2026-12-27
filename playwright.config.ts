@@ -17,7 +17,7 @@ const comun = {
 
 export default defineConfig({
   testDir: './e2e',
-  // Cada prueba tiene su página y todavía nada se guarda en el servidor (revisar en la etapa 3)
+  // Cada prueba tiene su página. Las que guardan eventos usan cada una su propia semana
   fullyParallel: true,
   workers: 3,
   retries: process.env.CI ? 1 : 0,

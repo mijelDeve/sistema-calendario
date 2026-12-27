@@ -42,6 +42,21 @@ Decisiones tomadas donde `CALENDARIO.md` deja margen y diferencias con lo que pi
 - **Solo lectura.** No se arrastra ni se completa nada hasta la etapa 4. `APP_DATOS_DE_EJEMPLO=si` conserva el modo de la etapa 1 para desarrollo y e2e; nunca se activa solo.
 - **Dirección del navegador.** `use-direccion.ts` lee la dirección real en vez de confiar en `useSearchParams`: con dos «Atrás» seguidos tras recargar, Next.js se quedaba en la anterior y se veía otra semana.
 
+## Etapa 3
+
+- **Repetición al estilo de Google Calendar (pedido del usuario).** Además de lo que dice §8: «cada N» días, semanas, meses o años, y varios días en la semanal. No están «el tercer martes del mes» ni «terminar tras N veces».
+- **La serie se cambia completa** (§8), también al arrastrar una de sus fechas: se corren con ella los días de la semana y las fechas eliminadas. Solo eliminar permite elegir una fecha.
+- **Se guarda la hora de reloj y la zona,** no un instante. Las fechas de una serie se calculan al mostrarlas y no se guardan.
+- **Fin de mes.** Cada fecha se cuenta desde la original: del 31 de enero pasa al 28 de febrero y vuelve al 31 en marzo.
+- **Un clic marca una hora.** Arrastrar marca lo que se arrastre, en pasos de 15 minutos. Otro clic mueve el evento que se está creando sin perder lo escrito.
+- **Cerrar sin guardar no pregunta:** un aviso permite recuperar lo escrito.
+- **Guardar es reemplazar por `id`,** así que deshacer es guardar lo anterior. Si dos pestañas cambian el mismo evento, queda el último.
+- **Actualizar es una ruta (`/api/actualizar`) y no una Server Action.** Next.js las ejecuta de una en una, y con un sistema caído guardar esperaba a que terminaran los reintentos.
+- **Un cambio sin confirmar manda sobre lo que llegue del servidor** hasta una lectura pedida después de guardarlo.
+- **El aviso de conexión ya no desaparece al actualizar:** movía la rejilla y un clic podía caer en otra hora.
+
 ## Pendiente de decidir
+
+- **Cambiar una sola fecha de una serie** («Solo este evento» de Google). Contradice §8, así que se propone y no se hizo.
 
 - **Atrasadas de más de un mes.** §7 descarga solo un mes hacia atrás, así que una tarea sin terminar más antigua no sale en «Atrasadas». Se propone que Mis Tareas ofrezca también `?atrasadas=true`.

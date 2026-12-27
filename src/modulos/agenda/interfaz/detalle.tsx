@@ -1,12 +1,13 @@
 'use client';
 
-import { ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
+import { ExternalLinkIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
 import { diaDe, lunesDe, minutosDe, sumarDias, type Dia } from '@/compartido/dominio/fechas';
 import { Boton } from '@/compartido/interfaz/boton';
+import { CAMPO } from '@/compartido/interfaz/campo';
 import {
   diasQueToca,
   estaHecha,
-  sePuedeMover,
+  sePuedeCambiar,
   tieneFecha,
   type Evento,
   type EventoConFecha,
@@ -25,9 +26,6 @@ import {
   NOMBRE_DE_TIPO,
 } from './formato';
 import { Casilla, Simbolo } from './simbolo';
-
-const campo =
-  'border-borde-fuerte bg-superficie rounded-control cifras min-h-11 w-full border px-3 lg:min-h-9 lg:text-[15px]';
 
 const DURACIONES = [15, 30, 45, 60, 90, 120, 180, 240];
 const textoDeDuracion = (m: number) =>
@@ -76,7 +74,7 @@ function CambiarFecha({
           Día
           <input
             type="date"
-            className={campo}
+            className={CAMPO}
             value={dia}
             onChange={(e) => e.target.value && alMover({ dia: e.target.value, minutos })}
           />
@@ -86,7 +84,7 @@ function CambiarFecha({
           <input
             type="time"
             step={900}
-            className={campo}
+            className={CAMPO}
             disabled={!conFecha}
             value={minutos === null ? '' : horaDeMinutos(minutos)}
             onChange={(e) => {
@@ -99,7 +97,7 @@ function CambiarFecha({
           <label className="text-[13px] font-medium">
             Duración
             <select
-              className={campo}
+              className={CAMPO}
               value={duracion}
               onChange={(e) => alMover({ dia, minutos, duracion: Number(e.target.value) })}
             >
@@ -127,6 +125,7 @@ export function Detalle({
   editable,
   alMover,
   alAlternarHecha,
+  propio,
 }: {
   evento: Evento;
   cruces: readonly EventoConFecha[];
@@ -135,6 +134,13 @@ export function Detalle({
   editable: boolean;
   alMover: (lugar: Lugar) => void;
   alAlternarHecha: () => void;
+  /** Solo en un evento propio. */
+  propio?: {
+    repeticion: string | null;
+    notas: string | null;
+    alEditar: () => void;
+    alEliminar: () => void;
+  };
 }) {
   const { fecha, horario } = cuando(evento, zona);
   const hecha = estaHecha(evento);
@@ -148,6 +154,24 @@ export function Detalle({
           {fecha}
           {horario && <span className="block">{horario}</span>}
         </dd>
+        {propio?.repeticion && (
+          <>
+            <dt className="text-secundario">Repite</dt>
+            <dd>{propio.repeticion}</dd>
+          </>
+        )}
+        {evento.lugar && (
+          <>
+            <dt className="text-secundario">Lugar</dt>
+            <dd className="wrap-anywhere">{evento.lugar}</dd>
+          </>
+        )}
+        {propio?.notas && (
+          <>
+            <dt className="text-secundario">Notas</dt>
+            <dd className="wrap-anywhere whitespace-pre-line">{propio.notas}</dd>
+          </>
+        )}
         {evento.tipo === 'tarea' && (
           <>
             <dt className="text-secundario">Estado</dt>
@@ -188,7 +212,18 @@ export function Detalle({
           {hecha ? 'Hecha' : 'Marcar como hecha'}
         </Boton>
       )}
-      {editable && sePuedeMover(evento) ? (
+      {propio ? (
+        <div className="mt-5 flex gap-2">
+          <Boton onClick={propio.alEditar}>
+            <PencilIcon aria-hidden />
+            Editar
+          </Boton>
+          <Boton variante="peligro" onClick={propio.alEliminar}>
+            <Trash2Icon aria-hidden />
+            Eliminar
+          </Boton>
+        </div>
+      ) : sePuedeCambiar(evento, editable) ? (
         <CambiarFecha evento={evento} hoy={hoy} zona={zona} alMover={alMover} />
       ) : (
         <p className="text-secundario mt-4 text-[13px] leading-[18px]">Se cambia en {sistema}.</p>

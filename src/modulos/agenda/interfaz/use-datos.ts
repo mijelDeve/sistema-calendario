@@ -3,11 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DatosDelCalendario } from '@/composicion/calendario';
 import type { Periodo } from '../aplicacion/ver-agenda';
-import { actualizarCalendario } from './acciones';
 
 const CADA = 5 * 60_000;
 /** Al volver a la pestaña no se pide de nuevo si se acaba de pedir. */
 const RECIENTE = 60_000;
+
+/** Por una ruta y no por una Server Action: ver `api/actualizar`. */
+async function actualizarCalendario(visible: Periodo): Promise<DatosDelCalendario> {
+  const respuesta = await fetch('/api/actualizar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(visible),
+  });
+  if (!respuesta.ok) throw new Error(`Actualizar respondió ${respuesta.status}`);
+  return (await respuesta.json()) as DatosDelCalendario;
+}
 
 const quedaFuera = (visible: Periodo, descargado: Periodo) =>
   visible.desde < descargado.desde || visible.hasta > descargado.hasta;
@@ -17,7 +27,8 @@ const quedaFuera = (visible: Periodo, descargado: Periodo) =>
  * navegar a un mes que no se ha descargado. Mientras tanto se sigue viendo lo que ya había.
  */
 export function useDatos(iniciales: DatosDelCalendario, { desde, hasta }: Periodo) {
-  const [datos, setDatos] = useState(iniciales);
+  // `pedidoEn` dice si lo recibido ya incluye un cambio que se guardó mientras tanto
+  const [datos, setDatos] = useState({ ...iniciales, pedidoEn: 0 });
   const [actualizando, setActualizando] = useState(false);
   const [sinServidor, setSinServidor] = useState(false);
   const enCurso = useRef(false);
@@ -34,8 +45,9 @@ export function useDatos(iniciales: DatosDelCalendario, { desde, hasta }: Period
     try {
       let recibidos: DatosDelCalendario;
       do {
+        const pedidoEn = Date.now();
         recibidos = await actualizarCalendario(visible.current);
-        setDatos(recibidos);
+        setDatos({ ...recibidos, pedidoEn });
       } while (quedaFuera(visible.current, recibidos.agenda));
       setSinServidor(false);
     } catch {
@@ -63,7 +75,7 @@ export function useDatos(iniciales: DatosDelCalendario, { desde, hasta }: Period
   }, [actualizar]);
 
   const { agenda } = datos;
-  const faltaDescargar = quedaFuera({ desde, hasta }, agenda);
+  const faltaDescargar = !deEjemplo && quedaFuera({ desde, hasta }, agenda);
   useEffect(() => {
     visible.current = { desde, hasta };
     // El mes que falta se pide al llegar

@@ -37,6 +37,7 @@ function Linea({
     NOMBRE_DE_TIPO[evento.tipo],
     evento.proyecto?.nombre,
     !evento.todoElDia && `hasta ${horaDe(evento.fin, zona)}`,
+    evento.lugar,
   ].filter(Boolean);
   return (
     <li

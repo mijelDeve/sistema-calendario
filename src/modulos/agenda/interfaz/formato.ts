@@ -1,11 +1,12 @@
+import { diaDe, diasEntre, minutosDe, minutosEntre, type Dia } from '@/compartido/dominio/fechas';
 import {
-  diaDe,
-  diaDeLaSemana,
-  diasEntre,
-  minutosDe,
-  minutosEntre,
-  type Dia,
-} from '@/compartido/dominio/fechas';
+  diaCorto,
+  diaLargo,
+  diaYNumero,
+  horaDeMinutos,
+  mayuscula,
+  mesDe,
+} from '@/compartido/interfaz/textos-de-fecha';
 import {
   diasQueToca,
   tieneFecha,
@@ -30,31 +31,7 @@ export const NOMBRE_DE_ORIGEN: Record<Origen, string> = {
   calendario: 'Personales',
 };
 
-const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-const numero = (dia: Dia) => Number(dia.slice(8));
-export const mesDe = (dia: Dia) => MESES[Number(dia.slice(5, 7)) - 1]!;
-export const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
-
-export const diaCorto = (dia: Dia) => DIAS[diaDeLaSemana(dia)]!.slice(0, 3);
-/** «miércoles 6» */
-export const diaYNumero = (dia: Dia) => `${DIAS[diaDeLaSemana(dia)]} ${numero(dia)}`;
-/** «miércoles 6 de enero» */
-export const diaLargo = (dia: Dia) => `${diaYNumero(dia)} de ${mesDe(dia)}`;
+export { diaCorto, diaLargo, diaYNumero, horaDeMinutos, mayuscula, mesDe };
 
 /** «Enero 2027», o «Dic 2026 – ene 2027» si el periodo toca dos meses. */
 export function tituloDelPeriodo(desde: Dia, hasta: Dia): string {
@@ -71,9 +48,6 @@ export function diaRelativo(dia: Dia, hoy: Dia): string {
   const nombre = { 0: 'Hoy', 1: 'Mañana', [-1]: 'Ayer' }[diasEntre(hoy, dia)];
   return nombre ? `${nombre}, ${diaYNumero(dia)}` : mayuscula(diaLargo(dia));
 }
-
-export const horaDeMinutos = (minutos: number) =>
-  `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
 
 export const horaDe = (instante: string, zona: string) => horaDeMinutos(minutosDe(instante, zona));
 
@@ -111,6 +85,7 @@ export function describir(e: Evento, zona: string, seCruza = false): string {
     fecha,
     horario,
     e.proyecto?.nombre,
+    e.lugar,
     // «Programada» es lo normal: no hace falta decirlo
     e.estado !== 'programada' && NOMBRE_DE_ESTADO[e.estado].toLowerCase(),
     seCruza && 'se cruza con otro evento',

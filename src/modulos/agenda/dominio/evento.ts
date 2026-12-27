@@ -29,7 +29,12 @@ export interface Evento {
   readonly enlace?: string;
   /** La fecha que le puso su proyecto, si se planea para otro día. */
   readonly fechaLimite?: Dia;
-  readonly modificadoEn: string;
+  readonly lugar?: string;
+  /** El de un evento propio. En los demás manda el del proyecto. */
+  readonly color?: string;
+  /** Solo en los eventos propios: cuál es y, si se repite, cuál de sus fechas. */
+  readonly propio?: { readonly id: string; readonly dia: Dia };
+  readonly modificadoEn?: string;
 }
 
 export type EventoConFecha = Evento & { readonly inicio: string; readonly fin: string };
@@ -41,6 +46,10 @@ export const claveDe = (e: Pick<Evento, 'origen' | 'id'>) => `${e.origen}:${e.id
 
 /** Reuniones, hitos, entregas y cobros se cambian en su sistema, no aquí (§2). */
 export const sePuedeMover = (e: Evento) => e.tipo === 'tarea' || e.tipo === 'personal';
+
+/** Los propios siempre; los demás, solo con datos de ejemplo hasta la etapa 4. */
+export const sePuedeCambiar = (e: Evento, deEjemplo: boolean) =>
+  e.propio !== undefined || (deEjemplo && sePuedeMover(e));
 
 export const estaHecha = (e: Evento) => e.estado === 'hecha';
 

@@ -1,0 +1,272 @@
+{
+  "id": "82bbe4e6-4370-4457-ab9c-cf53559abe1e",
+  "prevId": "91bab132-f8d0-45b3-b15c-a66c5e44e0b1",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.eventos_copiados": {
+      "name": "eventos_copiados",
+      "schema": "",
+      "columns": {
+        "origen": {
+          "name": "origen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primer_dia": {
+          "name": "primer_dia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ultimo_dia": {
+          "name": "ultimo_dia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "datos": {
+          "name": "datos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "eventos_copiados_dias_idx": {
+          "name": "eventos_copiados_dias_idx",
+          "columns": [
+            {
+              "expression": "primer_dia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ultimo_dia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "eventos_copiados_origen_id_pk": {
+          "name": "eventos_copiados_origen_id_pk",
+          "columns": [
+            "origen",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "eventos_copiados_origen_check": {
+          "name": "eventos_copiados_origen_check",
+          "value": "\"eventos_copiados\".\"origen\" <> 'calendario'"
+        },
+        "eventos_copiados_dias_check": {
+          "name": "eventos_copiados_dias_check",
+          "value": "(\"eventos_copiados\".\"primer_dia\" is null) = (\"eventos_copiados\".\"ultimo_dia\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fuentes": {
+      "name": "fuentes",
+      "schema": "",
+      "columns": {
+        "origen": {
+          "name": "origen",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "actualizada_en": {
+          "name": "actualizada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fallo": {
+          "name": "fallo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "omitidos": {
+          "name": "omitidos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.eventos_personales": {
+      "name": "eventos_personales",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "titulo": {
+          "name": "titulo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dia": {
+          "name": "dia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minutos": {
+          "name": "minutos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "duracion": {
+          "name": "duracion",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zona_horaria": {
+          "name": "zona_horaria",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lugar": {
+          "name": "lugar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notas": {
+          "name": "notas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repeticion": {
+          "name": "repeticion",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "excluidas": {
+          "name": "excluidas",
+          "type": "date[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "ultimo_dia": {
+          "name": "ultimo_dia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "modificado_en": {
+          "name": "modificado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "eventos_personales_dias_idx": {
+          "name": "eventos_personales_dias_idx",
+          "columns": [
+            {
+              "expression": "dia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ultimo_dia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "eventos_personales_titulo_check": {
+          "name": "eventos_personales_titulo_check",
+          "value": "btrim(\"eventos_personales\".\"titulo\") <> ''"
+        },
+        "eventos_personales_minutos_check": {
+          "name": "eventos_personales_minutos_check",
+          "value": "\"eventos_personales\".\"minutos\" between 0 and 1439"
+        },
+        "eventos_personales_duracion_check": {
+          "name": "eventos_personales_duracion_check",
+          "value": "\"eventos_personales\".\"duracion\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

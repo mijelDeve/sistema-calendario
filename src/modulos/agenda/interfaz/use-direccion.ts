@@ -29,6 +29,14 @@ export function useDireccion(): URLSearchParams {
   return useMemo(() => new URLSearchParams(texto), [texto]);
 }
 
+/** Quita un parámetro que ya se usó, sin dejar un paso en el historial. */
+export function olvidarParametro(nombre: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete(nombre);
+  window.history.replaceState(null, '', url);
+  oyentes.forEach((avisar) => avisar());
+}
+
 /** Cambia la dirección sin pedir nada al servidor. */
 export function cambiarDireccion(parametros: URLSearchParams) {
   const texto = parametros.toString();

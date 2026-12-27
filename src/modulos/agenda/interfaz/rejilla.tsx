@@ -11,16 +11,17 @@ import es from '@fullcalendar/react/locales/es';
 import '@fullcalendar/react/skeleton.css';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import { useEffect, useMemo, useRef, type TouchEvent } from 'react';
-import { diaDe, minutosDe, minutosEntre, type Dia } from '@/compartido/dominio/fechas';
+import { diaDe, diasEntre, minutosDe, minutosEntre, type Dia } from '@/compartido/dominio/fechas';
 import {
   claveDe,
   estaHecha,
   finExclusivo,
-  sePuedeMover,
+  sePuedeCambiar,
   type EventoConFecha,
 } from '../dominio/evento';
-import type { Lugar } from '../dominio/mover-evento';
-import { colorDe, estiloDeColor } from './color';
+import type { LugarNuevo } from '@/modulos/personales';
+import { DURACION_POR_DEFECTO, type Lugar } from '../dominio/mover-evento';
+import { colorDelEvento, estiloDeColor } from './color';
 import { describir, diaCorto, horaDe, horaDeMinutos, NOMBRE_DE_ORIGEN } from './formato';
 import { Simbolo } from './simbolo';
 import type { Vista } from './vistas';
@@ -34,12 +35,15 @@ const VISTA_DE_FULLCALENDAR: Record<Exclude<Vista, 'agenda'>, string> = {
 const FOCO = 'focus-visible:outline-2 focus-visible:outline-acento focus-visible:outline-offset-1';
 /** Arrastre horizontal mínimo para cambiar de periodo, en píxeles. */
 const DESLIZAMIENTO = 60;
+/** Mantener presionado este tiempo empieza un arrastre; menos, es un deslizamiento. */
+const PRESION = 350;
+const AJUSTE = 15;
 
 export interface PropsDeRejilla {
   vista: Exclude<Vista, 'agenda'>;
   fecha: Dia;
   zona: string;
-  /** Se puede mover y completar. Si no, solo se mira. */
+  /** Con datos de ejemplo también se cambian las tareas. Lo propio se cambia siempre. */
   editable: boolean;
   ahora: string;
   eventos: readonly EventoConFecha[];
@@ -50,6 +54,8 @@ export interface PropsDeRejilla {
   /** `false` si el cambio no se acepta: el evento vuelve a su lugar. */
   alMover: (clave: string, lugar: Lugar) => boolean;
   alCambiarDePeriodo: (sentido: 1 | -1) => void;
+  /** Clic en un espacio libre, o arrastrar para definir la duración. */
+  alCrear: (lugar: LugarNuevo) => void;
 }
 
 /**
@@ -62,7 +68,7 @@ export default function Rejilla(props: PropsDeRejilla) {
   const nombreDeVista = VISTA_DE_FULLCALENDAR[vista];
   const arrastrando = useRef(false);
   const cancelado = useRef(false);
-  const toque = useRef<{ x: number; y: number } | null>(null);
+  const toque = useRef<{ x: number; y: number; t: number } | null>(null);
 
   const porClave = useMemo(() => new Map(eventos.map((e) => [claveDe(e), e])), [eventos]);
   const deFullCalendar = useMemo<EventInput[]>(
@@ -73,8 +79,10 @@ export default function Rejilla(props: PropsDeRejilla) {
         allDay: e.todoElDia,
         start: e.inicio,
         end: finExclusivo(e),
-        editable: editable && sePuedeMover(e),
-        color: colorDe(e.proyecto?.color),
+        editable: sePuedeCambiar(e, editable),
+        // Una tarea sin hora ocupa un solo día
+        durationEditable: sePuedeCambiar(e, editable) && !(e.tipo === 'tarea' && e.todoElDia),
+        color: colorDelEvento(e),
       })),
     [eventos, editable],
   );
@@ -105,7 +113,12 @@ export default function Rejilla(props: PropsDeRejilla) {
   };
 
   function lugarDe(evento: EventApi, conDuracion: boolean): Lugar {
-    if (evento.allDay) return { dia: evento.startStr.slice(0, 10), minutos: null };
+    if (evento.allDay) {
+      const dia = evento.startStr.slice(0, 10);
+      const duracion =
+        conDuracion && evento.endStr ? diasEntre(dia, evento.endStr.slice(0, 10)) : undefined;
+      return { dia, minutos: null, ...(duracion && { duracion }) };
+    }
     const inicio = evento.start!.toISOString();
     return {
       dia: diaDe(inicio, zona),
@@ -126,7 +139,7 @@ export default function Rejilla(props: PropsDeRejilla) {
     const inicio = toque.current;
     toque.current = null;
     const fin = gesto.changedTouches[0];
-    if (!inicio || !fin || arrastrando.current) return;
+    if (!inicio || !fin || arrastrando.current || gesto.timeStamp - inicio.t > PRESION) return;
     const x = fin.clientX - inicio.x;
     if (Math.abs(x) < DESLIZAMIENTO || Math.abs(x) < 2 * Math.abs(fin.clientY - inicio.y)) return;
     props.alCambiarDePeriodo(x < 0 ? 1 : -1);
@@ -141,7 +154,9 @@ export default function Rejilla(props: PropsDeRejilla) {
       onTouchStart={(gesto) => {
         const dedo = gesto.touches[0];
         toque.current =
-          gesto.touches.length === 1 && dedo ? { x: dedo.clientX, y: dedo.clientY } : null;
+          gesto.touches.length === 1 && dedo
+            ? { x: dedo.clientX, y: dedo.clientY, t: gesto.timeStamp }
+            : null;
       }}
       onTouchEnd={alSoltarElDedo}
       onTouchCancel={() => (toque.current = null)}
@@ -173,10 +188,29 @@ export default function Rejilla(props: PropsDeRejilla) {
         forceEventDuration
         defaultTimedEventDuration="01:00"
         slotEventOverlap
-        longPressDelay={350}
+        longPressDelay={PRESION}
         dragRevertDuration={180}
         droppable={editable}
         eventInteractive
+        selectable
+        selectMirror
+        select={({ start, end, startStr, endStr, allDay, view }) => {
+          view.calendar.unselect();
+          if (allDay) {
+            const dia = startStr.slice(0, 10);
+            const duracion = diasEntre(dia, endStr.slice(0, 10));
+            props.alCrear({ dia, minutos: null, duracion });
+            return;
+          }
+          const [inicio, fin] = [start.toISOString(), end.toISOString()];
+          const elegidos = minutosEntre(inicio, fin);
+          props.alCrear({
+            dia: diaDe(inicio, zona),
+            minutos: minutosDe(inicio, zona),
+            // Un clic marca un solo intervalo: es una hora, no quince minutos
+            duracion: elegidos <= AJUSTE ? DURACION_POR_DEFECTO : elegidos,
+          });
+        }}
         slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         // Eventos
@@ -202,13 +236,14 @@ export default function Rejilla(props: PropsDeRejilla) {
         }}
         eventContent={({ event, timeText, isShort, isMirror }) => {
           const evento = porClave.get(event.id);
-          if (!evento) return <b className="px-1.5 py-1 font-[580]">{event.title}</b>;
+          if (!evento)
+            return <b className="cifras px-1.5 py-1 font-[580]">{event.title || timeText}</b>;
           return (
             <span
               className="flex min-w-0 flex-1 gap-1.5"
               style={estiloDeColor(evento)}
               title={
-                editable && sePuedeMover(evento)
+                sePuedeCambiar(evento, editable)
                   ? undefined
                   : `${evento.titulo}. Se cambia en ${NOMBRE_DE_ORIGEN[evento.origen]}.`
               }
