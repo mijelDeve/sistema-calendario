@@ -1,0 +1,16 @@
+# Une la aplicación a la red de Mis Tareas y Proyectos, cuando corren en el mismo servidor.
+# Mis Tareas crea la red `mis-tareas-api`: levántalo primero.
+#
+# Actívalo en el .env de esta carpeta (ver README.md):
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.sistemas.yml
+
+services:
+  app:
+    networks:
+      default:
+      sistemas:
+
+networks:
+  sistemas:
+    name: mis-tareas-api
+    external: true

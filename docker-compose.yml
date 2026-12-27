@@ -1,0 +1,51 @@
+name: calendario
+
+# Desarrollo: `pnpm db:up` levanta solo la base de datos.
+# Servidor: `docker compose up -d --build` levanta la base de datos y la aplicación.
+# Las variables se leen del archivo .env de esta carpeta (ver .env.example).
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: calendario
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-calendario}
+      POSTGRES_DB: calendario
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Crea las bases de pruebas la primera vez que arranca el contenedor
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    # Sin puertos publicados (CALENDARIO.md §12). En desarrollo, docker-compose.dev.yml lo abre en 127.0.0.1.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U calendario -d calendario']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: calendario:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://calendario:${POSTGRES_PASSWORD:-calendario}@db:5432/calendario
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Lima}
+      TZ: ${APP_TIMEZONE:-America/Lima}
+      APP_HOSTS: ${APP_HOSTS:-}
+      # Sistemas conectados (opcionales; ver docker-compose.sistemas.yml)
+      MIS_TAREAS_URL: ${MIS_TAREAS_URL:-}
+      MIS_TAREAS_CLAVE: ${MIS_TAREAS_CLAVE:-}
+      MIS_TAREAS_URL_PUBLICA: ${MIS_TAREAS_URL_PUBLICA:-}
+      PROYECTOS_URL: ${PROYECTOS_URL:-}
+      PROYECTOS_CLAVE: ${PROYECTOS_CLAVE:-}
+      PROYECTOS_URL_PUBLICA: ${PROYECTOS_URL_PUBLICA:-}
+    # Sin login: la protección es la red. Por defecto solo se publica en 127.0.0.1.
+    # Pon APP_BIND con la IP de tu VPN; nunca 0.0.0.0 (CALENDARIO.md §11).
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3900}:3000'
+
+volumes:
+  pgdata:

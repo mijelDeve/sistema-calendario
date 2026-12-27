@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+# En este disco (NTFS), un enlace con destino muy largo no se puede leer y el build no encuentra el paquete
+virtualStoreDirMaxLength: 60

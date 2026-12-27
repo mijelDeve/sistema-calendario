@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Tokens de docs/diseno.md (aprobado el 2026-12-27). Tema: el del sistema, o el elegido en Ajustes. */
+:root {
+  color-scheme: light;
+  --lienzo: #f7f8f9;
+  --superficie: #ffffff;
+  --superficie-hundida: #eceef1;
+  --borde: #dfe2e7;
+  --borde-fuerte: #7c838e;
+  --texto: #191c21;
+  --texto-secundario: #464c56;
+  --texto-tenue: #5f6672;
+  --acento: #2f4fb5;
+  --acento-texto: #ffffff;
+  --acento-suave: #e5eaf8;
+  --peligro: #b42318;
+  --aviso: #855600;
+  --velo: rgb(25 28 33 / 0.35);
+  --tinte: 15%;
+  --sombra-flotante: 0 10px 30px rgb(25 28 33 / 0.12), 0 1px 2px rgb(25 28 33 / 0.08);
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --lienzo: #121417;
+  --superficie: #191c20;
+  --superficie-hundida: #23272c;
+  --borde: #2c3137;
+  --borde-fuerte: #7a828e;
+  --texto: #e8eaed;
+  --texto-secundario: #b4bac3;
+  --texto-tenue: #929aa5;
+  --acento: #9db2f5;
+  --acento-texto: #0f1833;
+  --acento-suave: #1f2947;
+  --peligro: #f38a80;
+  --aviso: #e7b54a;
+  --velo: rgb(0 0 0 / 0.6);
+  --tinte: 22%;
+  --sombra-flotante: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+/* Sin elección en Ajustes, sigue al sistema */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) {
+    color-scheme: dark;
+    --lienzo: #121417;
+    --superficie: #191c20;
+    --superficie-hundida: #23272c;
+    --borde: #2c3137;
+    --borde-fuerte: #7a828e;
+    --texto: #e8eaed;
+    --texto-secundario: #b4bac3;
+    --texto-tenue: #929aa5;
+    --acento: #9db2f5;
+    --acento-texto: #0f1833;
+    --acento-suave: #1f2947;
+    --peligro: #f38a80;
+    --aviso: #e7b54a;
+    --velo: rgb(0 0 0 / 0.6);
+    --tinte: 22%;
+    --sombra-flotante: 0 10px 30px rgb(0 0 0 / 0.5);
+  }
+}
+
+@theme inline {
+  --font-sans: var(--fuente-figtree), system-ui, sans-serif;
+  --color-lienzo: var(--lienzo);
+  --color-superficie: var(--superficie);
+  --color-hundida: var(--superficie-hundida);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-texto: var(--texto);
+  --color-secundario: var(--texto-secundario);
+  --color-tenue: var(--texto-tenue);
+  --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-peligro: var(--peligro);
+  --color-aviso: var(--aviso);
+  --color-velo: var(--velo);
+  --shadow-flotante: var(--sombra-flotante);
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-hoja: 18px;
+}
+
+@theme {
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--lienzo);
+    color: var(--texto);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 450;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      font-size: 15px;
+      line-height: 22px;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+
+  /* Campos: 16 px o más para que iOS no haga zoom */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Respuesta al pulsar. Nada se anima al usar el teclado. */
+@utility pulsable {
+  transition: transform 140ms var(--ease-salida);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Horas y fechas alineadas */
+@utility cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,82 @@
+'use client';
+
+import { CalendarDaysIcon, ListIcon, Settings2Icon, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { SelectorSistemas } from './selector-de-sistemas';
+import { cn } from './utilidades';
+
+const enlaceLateral =
+  'rounded-control text-texto aria-[current=page]:bg-acento-suave [@media(hover:hover)]:hover:bg-hundida flex min-h-8 items-center gap-2.5 px-2.5';
+const enlaceInferior =
+  'text-secundario aria-[current=page]:text-acento flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] leading-[14px] font-semibold';
+
+/** Solo destinos que ya existen: «Crear» se suma con los eventos personales (etapa 3). */
+const DESTINOS: { href: string; nombre: string; Icono: LucideIcon }[] = [
+  { href: '/', nombre: 'Agenda', Icono: ListIcon },
+  { href: '/calendario', nombre: 'Calendario', Icono: CalendarDaysIcon },
+  { href: '/ajustes', nombre: 'Ajustes', Icono: Settings2Icon },
+];
+
+/**
+ * Barra lateral en escritorio y barra inferior en el celular, igual que en los otros sistemas.
+ * `lateral` es lo que la pantalla pone en la barra: mes pequeño, filtros y tareas sin día.
+ */
+export function Navegacion({
+  lateral,
+  lateralVisible = true,
+}: {
+  lateral?: ReactNode;
+  lateralVisible?: boolean;
+}) {
+  const ruta = usePathname();
+  const actual = (href: string) => (ruta === href ? 'page' : undefined);
+
+  return (
+    <>
+      <aside
+        className={cn(
+          'border-borde sticky top-0 hidden h-dvh w-[256px] shrink-0 flex-col border-r px-3 py-4',
+          lateralVisible && 'lg:flex',
+        )}
+      >
+        <div className="flex items-start justify-between pb-3 pl-2.5">
+          <Link href="/calendario" className="rounded-control text-[15px] font-semibold">
+            Calendario
+          </Link>
+          <SelectorSistemas className="-my-2" />
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{lateral}</div>
+        <nav
+          aria-label="Principal"
+          className="border-borde mt-2 flex flex-col gap-0.5 border-t pt-2"
+        >
+          {/* En escritorio, la agenda es una vista más del calendario */}
+          {DESTINOS.slice(lateral ? 2 : 1).map(({ href, nombre, Icono }) => (
+            <Link key={href} href={href} aria-current={actual(href)} className={enlaceLateral}>
+              <Icono className="text-secundario size-[18px]" aria-hidden />
+              {nombre}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+
+      <nav
+        aria-label="Principal"
+        className="border-borde bg-superficie fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        {DESTINOS.map(({ href, nombre, Icono }) => (
+          <Link key={href} href={href} aria-current={actual(href)} className={enlaceInferior}>
+            <Icono className="size-5" aria-hidden />
+            {nombre}
+          </Link>
+        ))}
+        <SelectorSistemas
+          conEtiqueta
+          className={`pulsable size-auto rounded-none [@media(hover:hover)]:hover:bg-transparent ${enlaceInferior}`}
+        />
+      </nav>
+    </>
+  );
+}
